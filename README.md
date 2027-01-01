@@ -35,7 +35,7 @@ $$
 \left|N(T) - \left(\frac{T}{2\pi}\log\frac{T}{2\pi e} + \frac{7}{8}\right)\right| \le \frac{1}{2} + \frac{35}{2} \log T + \frac{7}{16\pi T}
 $$
 
-Proved via $\operatorname{Re}\zeta(2+it) \ge \tfrac{1}{3}$ (`re_riemannZeta_two_add_it_ge_third`) and a rescaled Blaschke detector $g(z) = f(\tfrac{3}{4}z)$, cutting the Backlund constant from `36` → `19` → `35/2 = 17.5` (−51.4%).
+Proved via $\mathrm{Re}\zeta(2+it) \ge \tfrac{1}{3}$ (`re_riemannZeta_two_add_it_ge_third`) and a rescaled Blaschke detector $g(z) = f(\tfrac{3}{4}z)$, cutting the Backlund constant from `36` → `19` → `35/2 = 17.5` (−51.4%).
 
 ### 2. Unified Zero-Prediction Equations, Explicit Prime-Pull Bounds & Actual-Zero $O(1)$ Bridges (`ZeroPredictionEquations` / `PureAnalyticCore`)
 
