@@ -27,7 +27,7 @@ Every theorem in this repository is proved **unconditionally**:
 ## Independent Verification
 
 ### Option A: Browser (`live.lean-lang.org`, no install required)
-1. Open `PureAnalyticCore_v0162_CopyAll_Fast.html` locally in any browser and click **Copy All to Clipboard** (or copy `PureAnalyticCore_v0162_lean4web.lean` directly).
+1. Open `PureAnalyticCore_v0162_lean4web.lean` on GitHub and click **Copy raw file** (top right).
 2. Paste into [https://live.lean-lang.org](https://live.lean-lang.org) (Lean 4 `v4.38.0-rc2` + Mathlib).
 3. Confirm all 34 `#print axioms` outputs report strictly `[propext, Classical.choice, Quot.sound]` with 0 errors.
 
@@ -47,5 +47,4 @@ Every theorem in `PureAnalyticCore_v0162_lean4web.lean` is proved unconditionall
 ## Cryptographic Manifest (`SHA256SUMS.txt`)
 
 - `PureAnalyticCore_v0162_lean4web.lean` — `deede8dd6712d04dfb6033497d675e99ed3dae6cca8ec26e72b117887f099141`
-- `PureAnalyticCore_v0162_CopyAll_Fast.html` — `bba9fdd3aceca28eae1852425b57e489dfa63ca3d51dfb121b098191f78b539e`
 - `certs/PureAnalyticCore_v0162_Verification_Certificate.pdf` — `2fae4a684e506708651d88a76374b1b81c30e222061e04fc12cfe4c794b9e0a8`
