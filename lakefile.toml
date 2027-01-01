@@ -1,6 +1,9 @@
 name = "CompleteRiemannVerification"
-version = "0.162.0"
-defaultTargets = ["PureAnalyticCore_v0162_lean4web"]
+version = "0.163.0"
+defaultTargets = [
+  "PureAnalyticCore_v0162_lean4web",
+  "HeadlineMasterBridge",
+]
 
 [[require]]
 name = "mathlib"
@@ -9,3 +12,24 @@ rev = "v4.38.0-rc2"
 
 [[lean_lib]]
 name = "PureAnalyticCore_v0162_lean4web"
+
+[[lean_lib]]
+name = "GrandUnifiedStep67"
+
+[[lean_lib]]
+name = "RiemannVonMangoldtStep68G"
+
+[[lean_lib]]
+name = "RiemannVonMangoldtStep68H"
+
+[[lean_lib]]
+name = "ZeroPredictionEquations"
+
+[[lean_lib]]
+name = "PiPhiHarmonicClock"
+
+[[lean_lib]]
+name = "UnboundedForgiveness"
+
+[[lean_lib]]
+name = "HeadlineMasterBridge"
