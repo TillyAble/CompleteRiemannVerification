@@ -99,6 +99,8 @@ Every theorem in this repository—both the Pure Analytic Core and the 4-way equ
 
 ## Formal Verification Certificates (`certs/`)
 
+For the complete chronological archive of all past, incremental, and superseded verification certificates (Dec 3, 2026 – Jan 1, 2027), see [VERIFICATION_HISTORY.md](./VERIFICATION_HISTORY.md).
+
 All 10 active Lean 4 kernel verification certificates are included in `certs/`:
 
 - `PureAnalyticCore_v0162_Verification_Certificate.pdf` (v0.162.0 Pure Analytic Core, 34/34 clean)
