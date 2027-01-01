@@ -19,6 +19,50 @@ This unified repository brings together both canonical verification targets of `
    - Complete 4-way unconditional equivalence (`GrandUnifiedStep67.lean`: `RH ↔ GlobalLiPositivity ↔ ArithWeilPositivity ↔ Stone7DayOfRest` plus `Stone7DayOfRest → TheRule stone7Q 2`, 178/178 `#print axioms` clean, certified in `certs/CompleteRiemannVerification_Step67_GrandUnified_4Way_Verification_Certificate.pdf`).
    - Deduplicated modular `RiemannVonMangoldtStep68G.lean`, `RiemannVonMangoldtStep68H.lean`, `ZeroPredictionEquations.lean`, `PiPhiHarmonicClock.lean`, and `UnboundedForgiveness.lean`, all unified in `HeadlineMasterBridge.lean`.
 
+## Main Theorems & Governing Equations
+
+Every theorem below is formally proved in Lean 4 (`v4.38.0-rc2` + Mathlib) over strictly `[propext, Classical.choice, Quot.sound]`, with `0` `sorry`, `0` `admit`, and `0` custom axioms.
+
+### 1. Unconditional Riemann–von Mangoldt & Backlund Closure (`Step 68G` / `Step 68H`)
+
+For every $T \ge 5$ with $\zeta(\sigma + iT) \neq 0$ for all $\sigma \in [\tfrac{1}{2}, 2]$:
+
+$$
+|S(T)| \le \frac{1}{2} + 36 \log T
+$$
+
+$$
+\left|N(T) - \left(\frac{T}{2\pi}\log\frac{T}{2\pi e} + \frac{7}{8}\right)\right| \le \frac{1}{2} + 36 \log T + \frac{7}{16\pi T}
+$$
+
+### 2. Unified Zero-Prediction Equations & Actual-Zero $O(1)$ Bridges (`ZeroPredictionEquations` / `PureAnalyticCore`)
+
+- **Equation 1 (Prime-Pull / Slow-Light Predictor):**
+
+$$
+n - \frac{1}{2} = \frac{\theta(t)}{\pi} + 1 + c(t)\,S_X(t) + \mathrm{soul}(n), \qquad c(t) = \frac{11}{10}\sqrt{\frac{\log\log t}{\log\log 50000}}
+$$
+
+- **Equation 2 (Lambert-$W_0$ Predictor):**
+
+$$
+\frac{\hat{\gamma}_k}{2\pi}\log\frac{\hat{\gamma}_k}{2\pi e} + \frac{11}{8} = k \iff \hat{\gamma}_k = \frac{2\pi\!\left(k - \frac{11}{8}\right)}{W_0\!\left(\frac{k - 11/8}{e}\right)}
+$$
+
+- **Unconditional Actual-Zero Bridge:** Both predictors are chained to the $k$-th critical-strip zero height $\gamma_k$ with an explicit $O(1)$ Backlund error bound (`zeroPred_todaysFormula_actual_zero_bridge_backlund` and `zeroPred_lambertW_actual_zero_bridge_backlund`), paired with the exact $\pi/\varphi$ harmonic path identity:
+
+$$
+\left(\frac{1}{2}\pi\varphi\right)^{k(\gamma)} = \gamma \qquad (\forall\, \gamma > 0)
+$$
+
+### 3. Grand Unified 4-Way Equivalence (`GrandUnifiedStep67` / `HeadlineMasterBridge`)
+
+$$
+\mathrm{RH} \iff \mathrm{GlobalLiPositivity} \iff \mathrm{ArithWeilPositivity} \iff \mathrm{Stone7DayOfRest}
+$$
+
+together with the unconditional threshold upgrade $\mathrm{Stone7DayOfRest} \implies \mathrm{TheRule}(\mathrm{stone7Q}, 2)$, proved without assuming $\mathrm{RH}$ as an axiom.
+
 ## Repository Contents
 
 | File | Lines | Role |
