@@ -1,7 +1,7 @@
 name = "CompleteRiemannVerification"
-version = "0.163.0"
+version = "0.164.0"
 defaultTargets = [
-  "PureAnalyticCore_v0162_lean4web",
+  "PureAnalyticCore_v0164_lean4web",
   "HeadlineMasterBridge",
 ]
 
@@ -9,6 +9,9 @@ defaultTargets = [
 name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.38.0-rc2"
+
+[[lean_lib]]
+name = "PureAnalyticCore_v0164_lean4web"
 
 [[lean_lib]]
 name = "PureAnalyticCore_v0162_lean4web"
