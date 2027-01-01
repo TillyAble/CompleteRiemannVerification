@@ -5,12 +5,12 @@ import RiemannVonMangoldtStep68G
 -- Wires Backlund's real-part sign-change argument directly to Step 68G's
 -- entire Blaschke factorization (`entire_blaschke_zero_count_and_bound`) and
 -- strip polynomial bound (`norm_riemannZeta_strip_poly_bound`), upgrading:
---   • |horizontalZetaArg T| ≤ 36 * π * log T          (for all T ≥ 5)
---   • |riemannVonMangoldtS T| ≤ 1/2 + 36 * log T      (for all T ≥ 5)
---   • |N(T) - N_main(T)| ≤ 1/2 + 36 * log T + 7/(16πT)
+--   • |horizontalZetaArg T| ≤ 19 * π * log T          (for all T ≥ 5)
+--   • |riemannVonMangoldtS T| ≤ 1/2 + 19 * log T      (for all T ≥ 5)
+--   • |N(T) - N_main(T)| ≤ 1/2 + 19 * log T + 7/(16πT)
 --   • Equation 1 & Equation 2 predictor-to-actual-zero error bounds from
 --     O((log γ_k)² / log T₀) [const 26514/π] down to O(log(γ_k+1) / log T₀)
---     [const 36] — i.e., O(1) as γ_k → ∞.
+--     [const 19] — i.e., O(1) as γ_k → ∞.
 -- Sole Author: Anthony Raymond Costello (December 31, 2026)
 -- ============================================================================
 
@@ -280,15 +280,15 @@ private lemma abs_integral_im_logDeriv_le_of_sorted_re_zeros {F : ℂ → ℂ} {
 
 set_option maxHeartbeats 400000 in
 /-- **THEOREM 68H.1 (`backlund_horizontalZetaArg_bound`)**:
-    EXPLICIT UNCONDITIONAL BACKLUND HORIZONTAL ARGUMENT BOUND (`C_B = 36 * π`):
+    EXPLICIT UNCONDITIONAL BACKLUND HORIZONTAL ARGUMENT BOUND (`C_B = 19 * π`):
     For every `T ≥ 5` with no zeros of `riemannZeta` on `[1/2, 2] + iT`,
-      `|horizontalZetaArg T| ≤ (36 * π) * log T`.
+      `|horizontalZetaArg T| ≤ (19 * π) * log T`.
     Uses Step 68G's entire Blaschke zero count (`entire_blaschke_zero_count_and_bound`)
     applied to the entire pole-cleared symmetrization
       `f(w) = ((w + 1 - iT) · ζ̃(w + 2 + iT) + (w + 1 + iT) · ζ̃(w + 2 - iT)) / 2`. -/
 theorem backlund_horizontalZetaArg_bound {T : ℝ} (hT : 5 ≤ T)
     (hhoriz_ne : ∀ σ ∈ Set.Icc (1 / 2 : ℝ) 2, riemannZeta ((σ : ℂ) + (T : ℂ) * I) ≠ 0) :
-    |horizontalZetaArg T| ≤ (36 * Real.pi) * Real.log T := by
+    |horizontalZetaArg T| ≤ (19 * Real.pi) * Real.log T := by
   classical
   -- Entire pole-cleared real-part detector centered at `z = 2` (`w = z - 2`)
   let f : ℂ → ℂ := fun w =>
@@ -351,8 +351,8 @@ theorem backlund_horizontalZetaArg_bound {T : ℝ} (hT : 5 ≤ T)
       abs_of_pos (by linarith : (0 : ℝ) < (riemannZeta ((2 : ℂ) + (T : ℂ) * I)).re)]
     dsimp [c]
     nlinarith
-  -- Upper bound on `‖w‖ ≤ 5 / 2`: `‖f w‖ ≤ 2 * T² * (T + 6)²`
-  set M : ℝ := 2 * T ^ 2 * (T + 6) ^ 2
+  -- Upper bound on `‖w‖ ≤ 5 / 2`: `‖f w‖ ≤ (3 / 2) * T² * (T + 11 / 2)²`
+  set M : ℝ := (3 / 2) * T ^ 2 * (T + 11 / 2) ^ 2
   have hM : 0 < M := by dsimp [M]; positivity
   have hfM : ∀ w : ℂ, ‖w‖ ≤ (5 / 2 : ℝ) → ‖f w‖ ≤ M := by
     intro w hw
@@ -374,27 +374,27 @@ theorem backlund_horizontalZetaArg_bound {T : ℝ} (hT : 5 ≤ T)
       intro h; have := congrArg Complex.im h; simp at this; linarith [(abs_le.mp hw_im).1]
     have hne2 : w + 2 - (T : ℂ) * I ≠ 1 := by
       intro h; have := congrArg Complex.im h; simp at this; linarith [(abs_le.mp hw_im).2]
-    have hnorm1 : ‖w + 2 + (T : ℂ) * I‖ + 1 ≤ T + 6 := by
+    have hnorm1 : ‖w + 2 + (T : ℂ) * I‖ + 1 ≤ T + 11 / 2 := by
       have htri : ‖w + 2 + (T : ℂ) * I‖ ≤ ‖w‖ + ‖(2 : ℂ)‖ + ‖(T : ℂ) * I‖ := by
         calc ‖w + 2 + (T : ℂ) * I‖ ≤ ‖w + 2‖ + ‖(T : ℂ) * I‖ := norm_add_le _ _
           _ ≤ ‖w‖ + ‖(2 : ℂ)‖ + ‖(T : ℂ) * I‖ := by linarith [norm_add_le w (2 : ℂ)]
       rw [Complex.norm_ofNat, norm_mul, Complex.norm_real, Real.norm_eq_abs,
         abs_of_pos (by linarith : 0 < T), Complex.norm_I, mul_one] at htri
       linarith
-    have hnorm2 : ‖w + 2 - (T : ℂ) * I‖ + 1 ≤ T + 6 := by
+    have hnorm2 : ‖w + 2 - (T : ℂ) * I‖ + 1 ≤ T + 11 / 2 := by
       have htri : ‖w + 2 - (T : ℂ) * I‖ ≤ ‖w‖ + ‖(2 : ℂ)‖ + ‖(T : ℂ) * I‖ := by
         calc ‖w + 2 - (T : ℂ) * I‖ ≤ ‖w + 2‖ + ‖(T : ℂ) * I‖ := norm_sub_le _ _
           _ ≤ ‖w‖ + ‖(2 : ℂ)‖ + ‖(T : ℂ) * I‖ := by linarith [norm_add_le w (2 : ℂ)]
       rw [Complex.norm_ofNat, norm_mul, Complex.norm_real, Real.norm_eq_abs,
         abs_of_pos (by linarith : 0 < T), Complex.norm_I, mul_one] at htri
       linarith
-    have hz1 : ‖riemannZeta (w + 2 + (T : ℂ) * I)‖ ≤ (T + 6) ^ 2 :=
+    have hz1 : ‖riemannZeta (w + 2 + (T : ℂ) * I)‖ ≤ (T + 11 / 2) ^ 2 :=
       le_trans (Step67Spine.CompleteRiemannVerification.Stone7Step61Mobile.norm_riemannZeta_strip_poly_bound hre1 him1)
         (by nlinarith [norm_nonneg (w + 2 + (T : ℂ) * I)])
-    have hz2 : ‖riemannZeta (w + 2 - (T : ℂ) * I)‖ ≤ (T + 6) ^ 2 :=
+    have hz2 : ‖riemannZeta (w + 2 - (T : ℂ) * I)‖ ≤ (T + 11 / 2) ^ 2 :=
       le_trans (Step67Spine.CompleteRiemannVerification.Stone7Step61Mobile.norm_riemannZeta_strip_poly_bound hre2 him2)
         (by nlinarith [norm_nonneg (w + 2 - (T : ℂ) * I)])
-    have hpoly : ‖(w + 1) ^ 2 + (T : ℂ) ^ 2‖ ≤ 2 * T ^ 2 := by
+    have hpoly : ‖(w + 1) ^ 2 + (T : ℂ) ^ 2‖ ≤ (3 / 2 : ℝ) * T ^ 2 := by
       have h1 : ‖w + 1‖ ≤ 7 / 2 := by
         calc ‖w + 1‖ ≤ ‖w‖ + ‖(1 : ℂ)‖ := norm_add_le _ _
           _ = ‖w‖ + 1 := by simp
@@ -407,10 +407,10 @@ theorem backlund_horizontalZetaArg_bound {T : ℝ} (hT : 5 ≤ T)
       nlinarith [norm_nonneg (w + 1)]
     rw [hf_eq w hne1 hne2, norm_mul, norm_div, Complex.norm_ofNat]
     have hsum : ‖riemannZeta (w + 2 + (T : ℂ) * I) + riemannZeta (w + 2 - (T : ℂ) * I)‖ ≤
-        2 * (T + 6) ^ 2 := by
+        2 * (T + 11 / 2) ^ 2 := by
       linarith [norm_add_le (riemannZeta (w + 2 + (T : ℂ) * I)) (riemannZeta (w + 2 - (T : ℂ) * I))]
     dsimp [M]
-    have hdiv : ‖(w + 1) ^ 2 + (T : ℂ) ^ 2‖ / 2 ≤ T ^ 2 := by linarith
+    have hdiv : ‖(w + 1) ^ 2 + (T : ℂ) ^ 2‖ / 2 ≤ (3 / 4 : ℝ) * T ^ 2 := by linarith
     have hmul := mul_le_mul hdiv hsum (norm_nonneg _) (by positivity)
     linarith
   -- Apply Step 68G's entire Blaschke zero count
@@ -470,42 +470,56 @@ theorem backlund_horizontalZetaArg_bound {T : ℝ} (hT : 5 ≤ T)
         riemannZeta ((σ : ℂ) + (T : ℂ) * I)).im := by
       ext σ; rw [neg_div, Complex.neg_im]
     rw [hfun, intervalIntegral.integral_neg, abs_neg]
-  -- Explicit constant: `(L.length + 1) ≤ 36 * log T` for `T ≥ 5`
-  have hlog54 : (1 / 5 : ℝ) ≤ Real.log (5 / 4 : ℝ) := by
-    have h1 := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 4 / 5)
-    have hinv : Real.log (4 / 5 : ℝ) = -Real.log (5 / 4 : ℝ) := by
-      rw [← Real.log_inv]; norm_num
+  -- Sharpened explicit constant (v0.164.0): `(L.length + 1) ≤ 19 * log T` for `T ≥ 5`
+  have hlog54 : (2 / 9 : ℝ) ≤ Real.log (5 / 4 : ℝ) := by
+    have he : Real.exp 1 ≤ (2.7182818286 : ℝ) := Real.exp_one_lt_d9.le
+    have hpow : (Real.exp 1) ^ (2 : ℕ) ≤ (5 / 4 : ℝ) ^ (9 : ℕ) := by
+      calc (Real.exp 1) ^ (2 : ℕ) ≤ (2.7182818286 : ℝ) ^ (2 : ℕ) :=
+            pow_le_pow_left₀ (Real.exp_pos 1).le he 2
+        _ ≤ (5 / 4 : ℝ) ^ (9 : ℕ) := by norm_num
+    rw [← Real.exp_natCast_mul] at hpow
+    have hlog := Real.log_le_log (Real.exp_pos _) hpow
+    rw [Real.log_exp, Real.log_pow] at hlog
+    push_cast at hlog
     linarith
-  have hlogT_ge1 : (1 : ℝ) ≤ Real.log T := by
-    have he5 : Real.exp 1 ≤ T := le_trans Real.exp_one_lt_d9.le (by linarith)
-    calc (1 : ℝ) = Real.log (Real.exp 1) := (Real.log_exp 1).symm
-      _ ≤ Real.log T := Real.log_le_log (Real.exp_pos 1) he5
-  have hMc_le : M / c ≤ 72 * T ^ 2 := by
+  have hlogT_ge : (8 / 5 : ℝ) ≤ Real.log T := by
+    have he : Real.exp 1 ≤ (2.7182818286 : ℝ) := Real.exp_one_lt_d9.le
+    have hpow : (Real.exp 1) ^ (8 : ℕ) ≤ T ^ (5 : ℕ) := by
+      calc (Real.exp 1) ^ (8 : ℕ) ≤ (2.7182818286 : ℝ) ^ (8 : ℕ) :=
+            pow_le_pow_left₀ (Real.exp_pos 1).le he 8
+        _ ≤ (5 : ℝ) ^ (5 : ℕ) := by norm_num
+        _ ≤ T ^ (5 : ℕ) := pow_le_pow_left₀ (by norm_num) hT 5
+    rw [← Real.exp_natCast_mul] at hpow
+    have hlog := Real.log_le_log (Real.exp_pos _) hpow
+    rw [Real.log_exp, Real.log_pow] at hlog
+    push_cast at hlog
+    linarith
+  have hMc_le : M / c ≤ 27 * T ^ 2 := by
     dsimp [M, c]
     have hT2_pos : 0 < T ^ 2 := by positivity
-    have heq : 2 * T ^ 2 * (T + 6) ^ 2 / (T ^ 2 / 4) = 8 * (T + 6) ^ 2 := by
+    have heq : (3 / 2) * T ^ 2 * (T + 11 / 2) ^ 2 / (T ^ 2 / 4) = 6 * (T + 11 / 2) ^ 2 := by
       field_simp [hT2_pos.ne']; ring
     rw [heq]
     nlinarith
-  have hlog72 : Real.log 72 ≤ 5 := by
+  have hlog27 : Real.log 27 ≤ 10 / 3 := by
     have he27 : (2.7 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-    have h72_le : (72 : ℝ) ≤ Real.exp 5 := by
-      have hpow : (2.7 : ℝ) ^ (5 : ℕ) ≤ (Real.exp 1) ^ (5 : ℕ) :=
-        pow_le_pow_left₀ (by norm_num) he27 5
-      rw [← Real.exp_natCast_mul] at hpow
-      norm_num at hpow ⊢
-      linarith
-    calc Real.log 72 ≤ Real.log (Real.exp 5) := Real.log_le_log (by norm_num) h72_le
-      _ = 5 := Real.log_exp 5
-  have hlogMc : Real.log (M / c) ≤ 7 * Real.log T := by
-    have h1 : Real.log (M / c) ≤ Real.log (72 * T ^ 2) :=
+    have hpow : (27 : ℝ) ^ (3 : ℕ) ≤ (Real.exp 1) ^ (10 : ℕ) := by
+      calc (27 : ℝ) ^ (3 : ℕ) ≤ (2.7 : ℝ) ^ (10 : ℕ) := by norm_num
+        _ ≤ (Real.exp 1) ^ (10 : ℕ) := pow_le_pow_left₀ (by norm_num) he27 10
+    rw [← Real.exp_natCast_mul] at hpow
+    have hlog := Real.log_le_log (by positivity) hpow
+    rw [Real.log_exp, Real.log_pow] at hlog
+    push_cast at hlog
+    linarith
+  have hlogMc : Real.log (M / c) ≤ (49 / 12 : ℝ) * Real.log T := by
+    have h1 : Real.log (M / c) ≤ Real.log (27 * T ^ 2) :=
       Real.log_le_log (div_pos hM hc) hMc_le
-    have h2 : Real.log (72 * T ^ 2) = Real.log 72 + 2 * Real.log T := by
+    have h2 : Real.log (27 * T ^ 2) = Real.log 27 + 2 * Real.log T := by
       rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow]
       ring
     linarith
-  have hL_le : (L.length : ℝ) ≤ 35 * Real.log T := by
-    have h1 : (L.length : ℝ) * (1 / 5 : ℝ) ≤ (L.length : ℝ) * Real.log (5 / 4 : ℝ) :=
+  have hL_le : (L.length : ℝ) ≤ (147 / 8 : ℝ) * Real.log T := by
+    have h1 : (L.length : ℝ) * (2 / 9 : ℝ) ≤ (L.length : ℝ) * Real.log (5 / 4 : ℝ) :=
       mul_le_mul_of_nonneg_left hlog54 (Nat.cast_nonneg _)
     linarith
   have hLre_cast : (L_re.length : ℝ) ≤ (L.length : ℝ) := by exact_mod_cast hL_re_len
@@ -515,35 +529,35 @@ theorem backlund_horizontalZetaArg_bound {T : ℝ} (hT : 5 ≤ T)
           (deriv riemannZeta ((σ : ℂ) + (T : ℂ) * I) /
             riemannZeta ((σ : ℂ) + (T : ℂ) * I)).im|
       ≤ ((L_re.length : ℝ) + 1) * Real.pi := hback
-    _ ≤ (36 * Real.log T) * Real.pi := by nlinarith
-    _ = (36 * Real.pi) * Real.log T := by ring
+    _ ≤ (19 * Real.log T) * Real.pi := by nlinarith
+    _ = (19 * Real.pi) * Real.log T := by ring
 
 /-- **THEOREM 68H.2 (`backlund_riemannVonMangoldtS_bound`)**:
     EXPLICIT UNCONDITIONAL BACKLUND `S(T)` BOUND:
     For every `T ≥ 5` with no zeros of `riemannZeta` on `[1/2, 2] + iT`,
-      `|riemannVonMangoldtS T| ≤ 1 / 2 + 36 * log T`. -/
+      `|riemannVonMangoldtS T| ≤ 1 / 2 + 19 * log T`. -/
 theorem backlund_riemannVonMangoldtS_bound {T : ℝ} (hT : 5 ≤ T)
     (hhoriz_ne : ∀ σ ∈ Set.Icc (1 / 2 : ℝ) 2, riemannZeta ((σ : ℂ) + (T : ℂ) * I) ≠ 0) :
-    |riemannVonMangoldtS T| ≤ 1 / 2 + 36 * Real.log T := by
+    |riemannVonMangoldtS T| ≤ 1 / 2 + 19 * Real.log T := by
   unfold riemannVonMangoldtS
   have hpi_pos : 0 < Real.pi := Real.pi_pos
   have hvert : |verticalZetaArg T| ≤ Real.pi / 2 := le_of_lt (abs_verticalZetaArg_lt_half_pi T)
-  have hhoriz : |horizontalZetaArg T| ≤ (36 * Real.pi) * Real.log T :=
+  have hhoriz : |horizontalZetaArg T| ≤ (19 * Real.pi) * Real.log T :=
     backlund_horizontalZetaArg_bound hT hhoriz_ne
   rw [abs_div, abs_of_pos hpi_pos, div_le_iff₀ hpi_pos]
   have htri := abs_add_le (verticalZetaArg T) (horizontalZetaArg T)
-  have hmul : (1 / 2 + 36 * Real.log T) * Real.pi = Real.pi / 2 + (36 * Real.pi) * Real.log T := by
+  have hmul : (1 / 2 + 19 * Real.log T) * Real.pi = Real.pi / 2 + (19 * Real.pi) * Real.log T := by
     ring
   linarith
 
 /-- **THEOREM 68H.3 (`riemannVonMangoldt_O_log_error_unconditional`)**:
     UNCONDITIONAL `O(log T)` RIEMANN–VON MANGOLDT ZERO-COUNTING ERROR BOUND:
     For every `T ≥ 5` with no zeros of `riemannZeta` on `[1/2, 2] + iT`,
-      `|(xiUpperZeroCount T : ℝ) - rvmMain T| ≤ 1 / 2 + 36 * log T + 7 / (16 * π * T)`. -/
+      `|(xiUpperZeroCount T : ℝ) - rvmMain T| ≤ 1 / 2 + 19 * log T + 7 / (16 * π * T)`. -/
 theorem riemannVonMangoldt_O_log_error_unconditional {T : ℝ} (hT : 5 ≤ T)
     (hhoriz_ne : ∀ σ ∈ Set.Icc (1 / 2 : ℝ) 2, riemannZeta ((σ : ℂ) + (T : ℂ) * I) ≠ 0) :
     |(xiUpperZeroCount T : ℝ) - rvmMain T| ≤
-      1 / 2 + 36 * Real.log T + 7 / (16 * Real.pi * T) := by
+      1 / 2 + 19 * Real.log T + 7 / (16 * Real.pi * T) := by
   have hrvm := riemannVonMangoldt_explicit_error_bound_unconditional (by linarith : 0 < T) hhoriz_ne
   have hS := backlund_riemannVonMangoldtS_bound hT hhoriz_ne
   have hsplit : (xiUpperZeroCount T : ℝ) - rvmMain T =
@@ -556,7 +570,7 @@ theorem riemannVonMangoldt_O_log_error_unconditional {T : ℝ} (hT : 5 ≤ T)
 /-- **THEOREM 68H.4 (`lambertW_predictor_actual_zero_bridge_backlund_unconditional`)**:
     SHARPENED UNCONDITIONAL EQUATION 2 (LAMBERT-`W₀`) PREDICTOR-TO-ACTUAL-ZERO BRIDGE:
     Replaces Step 68G's `O((log γ_k)² / log T₀)` error (`26514 (log γ_k + 1)² / π`) with
-    Backlund's `O(log(γ_k + 1) / log T₀)` error (`36 * log(γ_k + 1)` — i.e., `O(1)` as
+    Backlund's `O(log(γ_k + 1) / log T₀)` error (`19 * log(γ_k + 1)` — i.e., `O(1)` as
     `γ_k → ∞` when `T₀ ≍ γ_k`), with zero auxiliary hypotheses! -/
 theorem lambertW_predictor_actual_zero_bridge_backlund_unconditional
     {T₀ T_hi γ_hat : ℝ} {k : ℕ}
@@ -569,7 +583,7 @@ theorem lambertW_predictor_actual_zero_bridge_backlund_unconditional
     (∃ ρ : ℂ, criticalStripZero ρ ∧ ρ.im = kthXiZero T_hi k hk1 hk2) ∧
     |kthXiZero T_hi k hk1 hk2 - γ_hat| ≤
       (2 * Real.pi / Real.log (T₀ / (2 * Real.pi))) *
-        (36 * Real.log (kthXiZero T_hi k hk1 hk2 + 1) +
+        (19 * Real.log (kthXiZero T_hi k hk1 hk2 + 1) +
           7 / (16 * Real.pi * (kthXiZero T_hi k hk1 hk2 - 1)) +
           RiemannVonMangoldtStep68C.rvmMainDeriv (kthXiZero T_hi k hk1 hk2 + 1)) := by
   set γ : ℝ := kthXiZero T_hi k hk1 hk2
@@ -612,12 +626,12 @@ theorem lambertW_predictor_actual_zero_bridge_backlund_unconditional
       7 / (16 * Real.pi * (γ - 1)) := le_trans hrvm_lo herr_lo
   have hrvm_hi' : |(xiUpperZeroCount t_plus : ℝ) - (rvmMain t_plus + riemannVonMangoldtS t_plus)| ≤
       7 / (16 * Real.pi * (γ - 1)) := le_trans hrvm_hi_raw herr_hi
-  have hS_lo : |riemannVonMangoldtS t_minus| ≤ 1 / 2 + 36 * Real.log (γ + 1) := by
+  have hS_lo : |riemannVonMangoldtS t_minus| ≤ 1 / 2 + 19 * Real.log (γ + 1) := by
     have h1 := backlund_riemannVonMangoldtS_bound htm_ge5 htm_ne
     have hlog : Real.log t_minus ≤ Real.log (γ + 1) :=
       Real.log_le_log (by linarith) (by linarith)
     linarith
-  have hS_hi : |riemannVonMangoldtS t_plus| ≤ 1 / 2 + 36 * Real.log (γ + 1) := by
+  have hS_hi : |riemannVonMangoldtS t_plus| ≤ 1 / 2 + 19 * Real.log (γ + 1) := by
     have h1 := backlund_riemannVonMangoldtS_bound htp_ge5 htp_ne
     have hlog : Real.log t_plus ≤ Real.log (γ + 1) :=
       Real.log_le_log (by linarith) (by linarith)
@@ -627,7 +641,7 @@ theorem lambertW_predictor_actual_zero_bridge_backlund_unconditional
     (t_minus := t_minus) (t_plus := t_plus) (Δ := 1)
     (N_minus := (xiUpperZeroCount t_minus : ℝ)) (N_plus := (xiUpperZeroCount t_plus : ℝ))
     (S_minus := riemannVonMangoldtS t_minus) (S_plus := riemannVonMangoldtS t_plus)
-    (B := 1 / 2 + 36 * Real.log (γ + 1)) (ε := 7 / (16 * Real.pi * (γ - 1)))
+    (B := 1 / 2 + 19 * Real.log (γ + 1)) (ε := 7 / (16 * Real.pi * (γ - 1)))
     hT₀_gt hγ_ge hγ_hat_ge hpred htm_gt_2pi (by linarith) htp_lo.le zero_lt_one
     (by linarith) (by linarith) hN_lo hjump.2.2 hrvm_lo' hrvm_hi' hS_lo hS_hi
   refine ⟨by rw [← hγ_eq_tp]; exact hjump.1, ?_⟩
@@ -637,7 +651,7 @@ theorem lambertW_predictor_actual_zero_bridge_backlund_unconditional
 /-- **THEOREM 68H.5 (`todaysFormula_actual_zero_bridge_backlund_unconditional`)**:
     SHARPENED UNCONDITIONAL EQUATION 1 ("TODAY'S FORMULA") PREDICTOR-TO-ACTUAL-ZERO BRIDGE:
     Upgrades Step 68G's `O((log γ_k)² / log T₀)` bound to Backlund's `O(log(γ_k + 1) / log T₀)`
-    bound (`36 * log(γ_k + 1)` — i.e., `O(1)` when `T₀ ≍ γ_k`), with zero auxiliary hypotheses! -/
+    bound (`19 * log(γ_k + 1)` — i.e., `O(1)` when `T₀ ≍ γ_k`), with zero auxiliary hypotheses! -/
 theorem todaysFormula_actual_zero_bridge_backlund_unconditional
     {T₀ T_hi X soul t_k : ℝ} {k : ℕ}
     (hT₀ : 2 * Real.pi + 1 ≤ T₀)
@@ -649,7 +663,7 @@ theorem todaysFormula_actual_zero_bridge_backlund_unconditional
     (∃ ρ : ℂ, criticalStripZero ρ ∧ ρ.im = kthXiZero T_hi k hk1 hk2) ∧
     |kthXiZero T_hi k hk1 hk2 - t_k| ≤
       (2 * Real.pi / Real.log (T₀ / (2 * Real.pi))) *
-        (36 * Real.log (kthXiZero T_hi k hk1 hk2 + 1) +
+        (19 * Real.log (kthXiZero T_hi k hk1 hk2 + 1) +
           7 / (16 * Real.pi * (kthXiZero T_hi k hk1 hk2 - 1)) +
           |RiemannVonMangoldtStep68C.slowLightFactor t_k *
               RiemannVonMangoldtStep68C.primePullSum X t_k + soul| +
@@ -694,12 +708,12 @@ theorem todaysFormula_actual_zero_bridge_backlund_unconditional
       7 / (16 * Real.pi * (γ - 1)) := le_trans hrvm_lo herr_lo
   have hrvm_hi' : |(xiUpperZeroCount t_plus : ℝ) - (rvmMain t_plus + riemannVonMangoldtS t_plus)| ≤
       7 / (16 * Real.pi * (γ - 1)) := le_trans hrvm_hi_raw herr_hi
-  have hS_lo : |riemannVonMangoldtS t_minus| ≤ 1 / 2 + 36 * Real.log (γ + 1) := by
+  have hS_lo : |riemannVonMangoldtS t_minus| ≤ 1 / 2 + 19 * Real.log (γ + 1) := by
     have h1 := backlund_riemannVonMangoldtS_bound htm_ge5 htm_ne
     have hlog : Real.log t_minus ≤ Real.log (γ + 1) :=
       Real.log_le_log (by linarith) (by linarith)
     linarith
-  have hS_hi : |riemannVonMangoldtS t_plus| ≤ 1 / 2 + 36 * Real.log (γ + 1) := by
+  have hS_hi : |riemannVonMangoldtS t_plus| ≤ 1 / 2 + 19 * Real.log (γ + 1) := by
     have h1 := backlund_riemannVonMangoldtS_bound htp_ge5 htp_ne
     have hlog : Real.log t_plus ≤ Real.log (γ + 1) :=
       Real.log_le_log (by linarith) (by linarith)
@@ -709,7 +723,7 @@ theorem todaysFormula_actual_zero_bridge_backlund_unconditional
     (t_minus := t_minus) (t_plus := t_plus) (Δ := 1) (k := k)
     (N_minus := (xiUpperZeroCount t_minus : ℝ)) (N_plus := (xiUpperZeroCount t_plus : ℝ))
     (S_minus := riemannVonMangoldtS t_minus) (S_plus := riemannVonMangoldtS t_plus)
-    (B := 1 / 2 + 36 * Real.log (γ + 1)) (ε := 7 / (16 * Real.pi * (γ - 1)))
+    (B := 1 / 2 + 19 * Real.log (γ + 1)) (ε := 7 / (16 * Real.pi * (γ - 1)))
     hT₀_gt hγ_ge ht_ge heq1 htm_gt_2pi (by linarith) htp_lo.le zero_lt_one
     (by linarith) (by linarith) hN_lo hjump.2.2 hrvm_lo' hrvm_hi' hS_lo hS_hi
   refine ⟨by rw [← hγ_eq_tp]; exact hjump.1, ?_⟩
@@ -718,22 +732,22 @@ theorem todaysFormula_actual_zero_bridge_backlund_unconditional
 
 /-- **THEOREM 68H.6 (`step68H_backlund_O1_master`)**:
     Grand parameter-free Step 68H master theorem bundling:
-    (1) Explicit Backlund horizontal argument bound `|horizontalZetaArg T| ≤ 36π log T` (`T ≥ 5`),
-    (2) Explicit Backlund `S(T)` bound `|riemannVonMangoldtS T| ≤ 1/2 + 36 log T` (`T ≥ 5`),
-    (3) Unconditional `O(log T)` Riemann–von Mangoldt counting bound `|N(T) - N_main(T)| ≤ 1/2 + 36 log T + 7/(16πT)`,
-    (4) Sharpened Equation 2 (Lambert-`W₀`) predictor-to-actual-zero bridge (`36 log(γ_k + 1)`),
-    (5) Sharpened Equation 1 ("Today's Formula") predictor-to-actual-zero bridge (`36 log(γ_k + 1)`). -/
+    (1) Explicit Backlund horizontal argument bound `|horizontalZetaArg T| ≤ 19π log T` (`T ≥ 5`),
+    (2) Explicit Backlund `S(T)` bound `|riemannVonMangoldtS T| ≤ 1/2 + 19 log T` (`T ≥ 5`),
+    (3) Unconditional `O(log T)` Riemann–von Mangoldt counting bound `|N(T) - N_main(T)| ≤ 1/2 + 19 log T + 7/(16πT)`,
+    (4) Sharpened Equation 2 (Lambert-`W₀`) predictor-to-actual-zero bridge (`19 log(γ_k + 1)`),
+    (5) Sharpened Equation 1 ("Today's Formula") predictor-to-actual-zero bridge (`19 log(γ_k + 1)`). -/
 theorem step68H_backlund_O1_master :
     (∀ {T : ℝ}, 5 ≤ T →
       (∀ σ ∈ Set.Icc (1 / 2 : ℝ) 2, riemannZeta ((σ : ℂ) + (T : ℂ) * I) ≠ 0) →
-      |horizontalZetaArg T| ≤ (36 * Real.pi) * Real.log T) ∧
+      |horizontalZetaArg T| ≤ (19 * Real.pi) * Real.log T) ∧
     (∀ {T : ℝ}, 5 ≤ T →
       (∀ σ ∈ Set.Icc (1 / 2 : ℝ) 2, riemannZeta ((σ : ℂ) + (T : ℂ) * I) ≠ 0) →
-      |riemannVonMangoldtS T| ≤ 1 / 2 + 36 * Real.log T) ∧
+      |riemannVonMangoldtS T| ≤ 1 / 2 + 19 * Real.log T) ∧
     (∀ {T : ℝ}, 5 ≤ T →
       (∀ σ ∈ Set.Icc (1 / 2 : ℝ) 2, riemannZeta ((σ : ℂ) + (T : ℂ) * I) ≠ 0) →
       |(xiUpperZeroCount T : ℝ) - rvmMain T| ≤
-        1 / 2 + 36 * Real.log T + 7 / (16 * Real.pi * T)) ∧
+        1 / 2 + 19 * Real.log T + 7 / (16 * Real.pi * T)) ∧
     (∀ {T₀ T_hi γ_hat : ℝ} {k : ℕ}, 2 * Real.pi + 1 ≤ T₀ →
       ∀ (hk1 : 1 ≤ k) (hk2 : k ≤ xiUpperZeroCount T_hi),
       T₀ ≤ kthXiZero T_hi k hk1 hk2 →
@@ -742,7 +756,7 @@ theorem step68H_backlund_O1_master :
       RiemannVonMangoldtStep68C.asymptoticZeroEq (11 / 8) (k : ℝ) γ_hat →
       |kthXiZero T_hi k hk1 hk2 - γ_hat| ≤
         (2 * Real.pi / Real.log (T₀ / (2 * Real.pi))) *
-          (36 * Real.log (kthXiZero T_hi k hk1 hk2 + 1) +
+          (19 * Real.log (kthXiZero T_hi k hk1 hk2 + 1) +
             7 / (16 * Real.pi * (kthXiZero T_hi k hk1 hk2 - 1)) +
             RiemannVonMangoldtStep68C.rvmMainDeriv (kthXiZero T_hi k hk1 hk2 + 1))) ∧
     (∀ {T₀ T_hi X soul t_k : ℝ} {k : ℕ}, 2 * Real.pi + 1 ≤ T₀ →
@@ -753,7 +767,7 @@ theorem step68H_backlund_O1_master :
       RiemannVonMangoldtStep68C.todaysFormulaEq X soul k t_k →
       |kthXiZero T_hi k hk1 hk2 - t_k| ≤
         (2 * Real.pi / Real.log (T₀ / (2 * Real.pi))) *
-          (36 * Real.log (kthXiZero T_hi k hk1 hk2 + 1) +
+          (19 * Real.log (kthXiZero T_hi k hk1 hk2 + 1) +
             7 / (16 * Real.pi * (kthXiZero T_hi k hk1 hk2 - 1)) +
             |RiemannVonMangoldtStep68C.slowLightFactor t_k *
                 RiemannVonMangoldtStep68C.primePullSum X t_k + soul| +
