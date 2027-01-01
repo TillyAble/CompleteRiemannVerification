@@ -1,0 +1,11 @@
+name = "CompleteRiemannVerification"
+version = "0.162.0"
+defaultTargets = ["PureAnalyticCore_v0162_lean4web"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.38.0-rc2"
+
+[[lean_lib]]
+name = "PureAnalyticCore_v0162_lean4web"
