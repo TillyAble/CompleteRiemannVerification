@@ -1,0 +1,43 @@
+name: Lean 4 Kernel Verification
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  release:
+    types: [ published ]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify zero RiemannHypothesis references
+        run: |
+          if grep -q "RiemannHypothesis" PureAnalyticCore_v0162_lean4web.lean; then
+            echo "ERROR: Found unexpected RiemannHypothesis reference"
+            exit 1
+          fi
+          echo "OK: 0 RiemannHypothesis references"
+
+      - name: Setup Lean 4 & Mathlib cache
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
+
+      - name: Fetch Mathlib olean cache
+        run: lake exe cache get
+
+      - name: Type-check PureAnalyticCore_v0162_lean4web.lean and audit axioms
+        run: |
+          lake env lean PureAnalyticCore_v0162_lean4web.lean | tee verify_output.txt
+          if grep -E "sorryAx|error:" verify_output.txt; then
+            echo "ERROR: Found sorryAx or compiler error"
+            exit 1
+          fi
+          COUNT=$(grep -c "depends on axioms:" verify_output.txt)
+          echo "Verified #print axioms lines: $COUNT"
+          test "$COUNT" -eq 34
