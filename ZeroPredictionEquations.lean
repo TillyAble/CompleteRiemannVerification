@@ -211,6 +211,126 @@ theorem abs_primePullSum_le {X : ℝ} (hX : 1 < X) (t : ℝ) :
                   mul_le_mul_of_nonneg_left (Real.abs_sin_le_one _) henv_nonneg
             _ = primePullEnvTerm X m := mul_one _
 
+
+private lemma sum_inv_sqrt_Icc_le (N : ℕ) :
+    ∑ m ∈ Finset.Icc 2 N, (1 : ℝ) / Real.sqrt (m : ℝ) ≤
+      2 * (Real.sqrt (max (1 : ℝ) (N : ℝ)) - 1) := by
+  induction N with
+  | zero => simp
+  | succ n ih =>
+    by_cases hn : n = 0
+    · subst hn; simp
+    · have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn
+      have hIcc : Finset.Icc 2 (n + 1) = insert (n + 1) (Finset.Icc 2 n) := by
+        ext k; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      have hnotmem : n + 1 ∉ Finset.Icc 2 n := by simp
+      rw [hIcc, Finset.sum_insert hnotmem]
+      have hmax_n : max (1 : ℝ) (n : ℝ) = (n : ℝ) := by
+        rw [max_eq_right]; exact_mod_cast hn1
+      have hmax_succ : max (1 : ℝ) ((n + 1 : ℕ) : ℝ) = ((n + 1 : ℕ) : ℝ) := by
+        rw [max_eq_right]; exact_mod_cast (by omega : 1 ≤ n + 1)
+      rw [hmax_n] at ih
+      rw [hmax_succ]
+      have hn_nonneg : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+      have hnp1_pos : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
+      have hsqrt_le : Real.sqrt (n : ℝ) ≤ Real.sqrt ((n + 1 : ℕ) : ℝ) :=
+        Real.sqrt_le_sqrt (by exact_mod_cast Nat.le_succ n)
+      have hsq_n : Real.sqrt (n : ℝ) ^ 2 = (n : ℝ) := Real.sq_sqrt hn_nonneg
+      have hsq_np1 : Real.sqrt ((n + 1 : ℕ) : ℝ) ^ 2 = ((n + 1 : ℕ) : ℝ) :=
+        Real.sq_sqrt hnp1_pos.le
+      have hdiff :
+          (Real.sqrt ((n + 1 : ℕ) : ℝ) - Real.sqrt (n : ℝ)) *
+          (Real.sqrt ((n + 1 : ℕ) : ℝ) + Real.sqrt (n : ℝ)) = 1 := by
+        have hcast : ((n + 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by push_cast; ring
+        nlinarith [hsq_n, hsq_np1, hcast]
+      have hstep : (1 : ℝ) / Real.sqrt ((n + 1 : ℕ) : ℝ) ≤
+          2 * (Real.sqrt ((n + 1 : ℕ) : ℝ) - Real.sqrt (n : ℝ)) := by
+        have hspos : 0 < Real.sqrt ((n + 1 : ℕ) : ℝ) := Real.sqrt_pos.mpr hnp1_pos
+        rw [div_le_iff₀ hspos]
+        nlinarith [hdiff, hsqrt_le]
+      linarith
+
+/-- Explicit closed-form upper bound on the Prime-Pull envelope for all `X > 1`:
+    `primePullEnvelope X ≤ (2 / π) · (√X - 1)`. -/
+theorem primePullEnvelope_le_explicit {X : ℝ} (hX : 1 < X) :
+    primePullEnvelope X ≤ (2 / Real.pi) * (Real.sqrt X - 1) := by
+  have hpi_pos : 0 < Real.pi := Real.pi_pos
+  have hinv_pos : 0 < 1 / Real.pi := div_pos zero_lt_one hpi_pos
+  have hlogX_pos : 0 < Real.log X := Real.log_pos hX
+  unfold primePullEnvelope
+  have hsum_le : ∑ m ∈ Finset.Icc 2 ⌊X⌋₊, primePullEnvTerm X m ≤
+      ∑ m ∈ Finset.Icc 2 ⌊X⌋₊, (1 : ℝ) / Real.sqrt (m : ℝ) := by
+    apply Finset.sum_le_sum
+    intro m hm
+    have hm2 : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast (Finset.mem_Icc.mp hm).1
+    have hm_pos : (0 : ℝ) < (m : ℝ) := by linarith
+    have hm_gt1 : (1 : ℝ) < (m : ℝ) := by linarith
+    have hlogm_pos : 0 < Real.log (m : ℝ) := Real.log_pos hm_gt1
+    have hsqrt_pos : 0 < Real.sqrt (m : ℝ) := Real.sqrt_pos.mpr hm_pos
+    have hw_le1 : 1 - Real.log (m : ℝ) / Real.log X ≤ 1 := by
+      have hdiv_nonneg : 0 ≤ Real.log (m : ℝ) / Real.log X :=
+        div_nonneg hlogm_pos.le hlogX_pos.le
+      linarith
+    have hlam_le : (ArithmeticFunction.vonMangoldt m : ℝ) ≤ Real.log (m : ℝ) :=
+      ArithmeticFunction.vonMangoldt_le_log
+    have hratio_nonneg : 0 ≤ (ArithmeticFunction.vonMangoldt m : ℝ) /
+        (Real.log (m : ℝ) * Real.sqrt (m : ℝ)) :=
+      div_nonneg ArithmeticFunction.vonMangoldt_nonneg (mul_pos hlogm_pos hsqrt_pos).le
+    have hratio_le : (ArithmeticFunction.vonMangoldt m : ℝ) /
+        (Real.log (m : ℝ) * Real.sqrt (m : ℝ)) ≤ 1 / Real.sqrt (m : ℝ) := by
+      rw [div_le_div_iff₀ (mul_pos hlogm_pos hsqrt_pos) hsqrt_pos]
+      nlinarith [hlam_le, hsqrt_pos]
+    unfold primePullEnvTerm
+    calc (1 - Real.log (m : ℝ) / Real.log X) *
+           ((ArithmeticFunction.vonMangoldt m : ℝ) / (Real.log (m : ℝ) * Real.sqrt (m : ℝ)))
+        ≤ 1 * ((ArithmeticFunction.vonMangoldt m : ℝ) /
+            (Real.log (m : ℝ) * Real.sqrt (m : ℝ))) :=
+          mul_le_mul_of_nonneg_right hw_le1 hratio_nonneg
+      _ = (ArithmeticFunction.vonMangoldt m : ℝ) /
+            (Real.log (m : ℝ) * Real.sqrt (m : ℝ)) := one_mul _
+      _ ≤ 1 / Real.sqrt (m : ℝ) := hratio_le
+  have htel := sum_inv_sqrt_Icc_le ⌊X⌋₊
+  have hfloor_le : max (1 : ℝ) (⌊X⌋₊ : ℝ) ≤ X :=
+    max_le hX.le (Nat.floor_le (by linarith))
+  have hsqrt_le : Real.sqrt (max (1 : ℝ) (⌊X⌋₊ : ℝ)) ≤ Real.sqrt X :=
+    Real.sqrt_le_sqrt hfloor_le
+  have htotal : ∑ m ∈ Finset.Icc 2 ⌊X⌋₊, primePullEnvTerm X m ≤ 2 * (Real.sqrt X - 1) := by
+    linarith
+  calc (1 / Real.pi) * ∑ m ∈ Finset.Icc 2 ⌊X⌋₊, primePullEnvTerm X m
+      ≤ (1 / Real.pi) * (2 * (Real.sqrt X - 1)) :=
+        mul_le_mul_of_nonneg_left htotal hinv_pos.le
+    _ = (2 / Real.pi) * (Real.sqrt X - 1) := by ring
+
+/-- Explicit closed-form uniform bound on the Prime-Pull sum for all `X > 1` and `t ∈ ℝ`:
+    `|S_X(t)| ≤ (2 / π) · (√X - 1)`. -/
+theorem abs_primePullSum_le_explicit {X : ℝ} (hX : 1 < X) (t : ℝ) :
+    |primePullSum X t| ≤ (2 / Real.pi) * (Real.sqrt X - 1) :=
+  le_trans (abs_primePullSum_le hX t) (primePullEnvelope_le_explicit hX)
+
+/-- Concrete numerical uniform bound for the 48-year wheel cutoff `X = 17531.6256`:
+    `|S_{wheelCutoff48}(t)| ≤ 85` for all `t ∈ ℝ`. -/
+theorem abs_primePullSum_wheel48_le (t : ℝ) :
+    |primePullSum wheelCutoff48 t| ≤ 85 := by
+  have h1 := abs_primePullSum_le_explicit wheelCutoff48_gt_one t
+  have hsqrt : Real.sqrt wheelCutoff48 ≤ 133 := by
+    rw [Real.sqrt_le_left (by norm_num : (0 : ℝ) ≤ 133), wheelCutoff48_eq]
+    norm_num
+  have hpi : (3.14 : ℝ) < Real.pi := Real.pi_gt_d2
+  have hsub_nonneg : (0 : ℝ) ≤ Real.sqrt wheelCutoff48 - 1 := by
+    have : (1 : ℝ) ≤ Real.sqrt wheelCutoff48 := by
+      rw [Real.le_sqrt (by norm_num) (by linarith [wheelCutoff48_gt_one])]
+      linarith [wheelCutoff48_gt_one]
+    linarith
+  have hdiv : 2 / Real.pi ≤ 2 / (3.14 : ℝ) :=
+    div_le_div_of_nonneg_left (by norm_num) (by norm_num) hpi.le
+  have h2 : (2 / Real.pi) * (Real.sqrt wheelCutoff48 - 1) ≤ (2 / (3.14 : ℝ)) * (133 - 1) := by
+    calc (2 / Real.pi) * (Real.sqrt wheelCutoff48 - 1)
+        ≤ (2 / (3.14 : ℝ)) * (Real.sqrt wheelCutoff48 - 1) :=
+          mul_le_mul_of_nonneg_right hdiv hsub_nonneg
+      _ ≤ (2 / (3.14 : ℝ)) * (133 - 1) :=
+          mul_le_mul_of_nonneg_left (by linarith) (by norm_num)
+  linarith [show (2 / (3.14 : ℝ)) * (133 - 1) ≤ 85 by norm_num]
+
 /-- Exact algebraic reduction of Equation 1's clock term to the Riemann–von Mangoldt
     asymptotic form `(t / 2π) · log(t / (2πe)) + 7/8`. -/
 theorem clockTerm_eq_asymptotic_main {t : ℝ} (ht : 0 < t) :
@@ -523,6 +643,9 @@ end CompleteRiemannVerification.ZeroPredictionEquations
 #print axioms CompleteRiemannVerification.ZeroPredictionEquations.slowLightFactor_strictMono
 #print axioms CompleteRiemannVerification.ZeroPredictionEquations.primePullSum_neg
 #print axioms CompleteRiemannVerification.ZeroPredictionEquations.abs_primePullSum_le
+#print axioms CompleteRiemannVerification.ZeroPredictionEquations.primePullEnvelope_le_explicit
+#print axioms CompleteRiemannVerification.ZeroPredictionEquations.abs_primePullSum_le_explicit
+#print axioms CompleteRiemannVerification.ZeroPredictionEquations.abs_primePullSum_wheel48_le
 #print axioms CompleteRiemannVerification.ZeroPredictionEquations.clockTerm_eq_asymptotic_main
 #print axioms CompleteRiemannVerification.ZeroPredictionEquations.existsUnique_lambertW_pos
 #print axioms CompleteRiemannVerification.ZeroPredictionEquations.existsUnique_lambertW_predictor

@@ -5,7 +5,7 @@
 **Repository:** [TillyAble/CompleteRiemannVerification](https://github.com/TillyAble/CompleteRiemannVerification)  
 **Active Toolchain:** Lean 4 `v4.38.0-rc2` + Mathlib (`[propext, Classical.choice, Quot.sound]`, `0` `sorry`, `0` custom axioms)
 
-This ledger records the full chronological progression of formally verified Lean 4 milestones archived in Google Drive from December 3, 2026 through January 1, 2027. Current, canonical certificates matching the live `v0.163.0` repository reside in [`certs/`](./certs); earlier incremental step certificates and superseded editions are documented here for complete historical traceability without cluttering the active release directory.
+This ledger records the full chronological progression of formally verified Lean 4 milestones archived in Google Drive from December 3, 2026 through January 1, 2027. Current, canonical certificates matching the live `v0.165.0` repository reside in [`certs/`](./certs); earlier incremental step certificates and superseded editions are documented here for complete historical traceability without cluttering the active release directory.
 
 ---
 
@@ -13,8 +13,9 @@ This ledger records the full chronological progression of formally verified Lean
 
 | Milestone | Certificate File (`certs/`) | Verified Date | Scope & Axiom Audit | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **v0.163.0** | Unified GitHub Repository (`main`) | Jan 1, 2027 | Combines `PureAnalyticCore_v0162_lean4web.lean` (12,250 lines) + 7-module `HeadlineMasterBridge` spine (47,789 lines) + hardened CI | **Current Active Release** |
-| **v0.164.0** | `PureAnalyticCore_v0164_Backlund19_Verification_Certificate.pdf` | Jan 1, 2027 | `CRV-V0164-BACKLUND19-2027-0101-CERT` — Sharpened Backlund `19 log T` Pure Analytic Core (−47.2% vs `36`, 12,264 lines, 0 RH mentions, **34/34 clean**, SHA-256 `eda981c8...`) |
+| **v0.165.0** | `PureAnalyticCore_v0165_Backlund17_5_PrimePull_Verification_Certificate.pdf` | Jan 1, 2027 | `CRV-V0165-BACKLUND175-PRIMEPULL-2027-0101-CERT` — Sharpened Backlund `35/2 = 17.5 log T` (−51.4% vs `36`) + 3 explicit closed-form Prime-Pull bounds (`|S_{wheelCutoff48}(t)| ≤ 85`), 12,501 lines, 0 RH mentions, **37/37 clean**, SHA-256 `4428c451...` | **Current Active Release** |
+| **v0.164.0** | `PureAnalyticCore_v0164_Backlund19_Verification_Certificate.pdf` | Jan 1, 2027 | `CRV-V0164-BACKLUND19-2027-0101-CERT` — Sharpened Backlund `19 log T` Pure Analytic Core (−47.2% vs `36`, 12,264 lines, 0 RH mentions, **34/34 clean**, GitHub Actions CI Run #16 green in `22m 19s`, SHA-256 `eda981c8...`) | **Active (`certs/`)** |
+| **v0.163.0** | Unified GitHub Repository (`main`) | Jan 1, 2027 | Combines `PureAnalyticCore_v0162_lean4web.lean` (12,250 lines) + 7-module `HeadlineMasterBridge` spine (47,789 lines) + hardened CI | **Active (`main`)** |
 | **v0.162.0** | `PureAnalyticCore_v0162_Verification_Certificate.pdf` | Jan 1, 2027 | Pure Analytic Unconditional Core (`CRV-V0162-PURE-ANALYTIC-2027-0101-CERT`), 34/34 `#print axioms` clean, 0 RH references, SHA-256 `deede8dd...` | **Active (`certs/`)** |
 | **v0.161.0** | `PureUnconditionalCore_v0161_Verification_Certificate.pdf` | Jan 1, 2027 | Pure Unconditional Core (`CRV-V0161-PURE-UNCONDITIONAL-2027-0101-CERT`), 35/35 `#print axioms` clean, 13,425 lines, SHA-256 `9dc485cd...` | **Active (`certs/`)** |
 | **Ed. 160** | `Edition160_PhoneUnifiedBridge_Verification_Certificate.pdf` | Dec 31, 2026 | Edition 160 Phone Unified Bridge (`CRV-ED160-UNIFIED-BRIDGE-2026-1231-CERT`), 36/36 `#print axioms` clean, 14,872 lines | **Active (`certs/`)** |
