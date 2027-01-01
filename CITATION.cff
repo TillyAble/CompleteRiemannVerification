@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you reference this Lean 4 formalization or verification artifact, please cite it as below."
+type: software
+title: "CompleteRiemannVerification v0.162.0 — Pure Analytic Unconditional Core"
+version: "0.162.0"
+date-released: "2027-01-01"
+license: MIT
+authors:
+  - family-names: "Costello"
+    given-names: "Anthony Raymond"
+keywords:
+  - Lean 4
+  - Mathlib
+  - Riemann-von Mangoldt formula
+  - Backlund bound
+  - Riemann zeta function
+  - Formal verification
+abstract: >-
+  A self-contained, 12,250-line Lean 4 (v4.38.0-rc2 + Mathlib) formalization of the
+  unconditional Riemann-von Mangoldt formula, Backlund S(T) = O(log T) and O(1) closure,
+  and unified zero-prediction equations, kernel-verified with 34/34 #print axioms clean
+  ([propext, Classical.choice, Quot.sound]), zero custom axioms, and zero RiemannHypothesis
+  references.

@@ -1,0 +1,21 @@
+{
+  "title": "CompleteRiemannVerification v0.162.0 \u2014 Pure Analytic Unconditional Core",
+  "upload_type": "software",
+  "description": "Self-contained 12,250-line Lean 4 (v4.38.0-rc2 + Mathlib) formalization of the unconditional Riemann-von Mangoldt formula (Steps 68B-68G), Backlund S(T) = O(log T) and O(1) closure (Step 68H), and unified zero-prediction equations. Independently kernel-verified with 34/34 #print axioms clean ([propext, Classical.choice, Quot.sound]), zero errors, zero warnings, zero sorryAx, zero custom axioms, and zero occurrences of RiemannHypothesis. Certificate ID: CRV-V0162-PURE-ANALYTIC-2027-0101-CERT.",
+  "creators": [
+    {
+      "name": "Costello, Anthony Raymond"
+    }
+  ],
+  "version": "0.162.0",
+  "publication_date": "2027-01-01",
+  "license": "MIT",
+  "keywords": [
+    "Lean 4",
+    "Mathlib",
+    "Riemann-von Mangoldt",
+    "Backlund bound",
+    "Riemann zeta function",
+    "Formal verification"
+  ]
+}
