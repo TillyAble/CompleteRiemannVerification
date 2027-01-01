@@ -15,13 +15,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify zero RiemannHypothesis references
+      - name: Verify zero RiemannHypothesis references in PureAnalyticCore
+        shell: bash
         run: |
+          set -euo pipefail
           if grep -q "RiemannHypothesis" PureAnalyticCore_v0162_lean4web.lean; then
-            echo "ERROR: Found unexpected RiemannHypothesis reference"
+            echo "ERROR: Found unexpected RiemannHypothesis reference in PureAnalyticCore_v0162_lean4web.lean"
             exit 1
           fi
-          echo "OK: 0 RiemannHypothesis references"
+          echo "OK: 0 RiemannHypothesis references in PureAnalyticCore_v0162_lean4web.lean"
+
+      - name: Static check for sorry, admit, or custom axiom across all Lean files
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -rnE '^[[:space:]]*(axiom[[:space:]]|sorry\b|admit\b)' *.lean; then
+            echo "ERROR: Found sorry, admit, or custom axiom declaration"
+            exit 1
+          fi
+          echo "OK: 0 sorry/admit/custom axiom declarations"
 
       - name: Setup Lean 4 & Mathlib cache
         uses: leanprover/lean-action@v1
@@ -29,15 +41,58 @@ jobs:
           build: false
 
       - name: Fetch Mathlib olean cache
-        run: lake exe cache get
-
-      - name: Type-check PureAnalyticCore_v0162_lean4web.lean and audit axioms
+        shell: bash
         run: |
-          lake env lean PureAnalyticCore_v0162_lean4web.lean | tee verify_output.txt
-          if grep -E "sorryAx|error:" verify_output.txt; then
-            echo "ERROR: Found sorryAx or compiler error"
+          set -euo pipefail
+          lake exe cache get
+
+      - name: Type-check PureAnalyticCore_v0162_lean4web.lean and audit all 34 axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean PureAnalyticCore_v0162_lean4web.lean | tee pure_core_output.txt
+          if grep -E "sorryAx|error:" pure_core_output.txt; then
+            echo "ERROR: Found sorryAx or compiler error in PureAnalyticCore"
             exit 1
           fi
-          COUNT=$(grep -c "depends on axioms:" verify_output.txt)
-          echo "Verified #print axioms lines: $COUNT"
+          COUNT=$(grep -c "depends on axioms:" pure_core_output.txt)
+          echo "Verified PureAnalyticCore #print axioms lines: $COUNT"
           test "$COUNT" -eq 34
+          python3 - << 'PY'
+          import re, sys
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for line in open("pure_core_output.txt"):
+              m = re.search(r"depends on axioms:\s*\[([^\]]*)\]", line)
+              if m:
+                  axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
+                  extra = axioms - allowed
+                  if extra:
+                      print(f"ERROR: Non-standard axioms found: {extra} in {line.strip()}")
+                      sys.exit(1)
+          print("OK: All PureAnalyticCore axiom lines strictly within [propext, Classical.choice, Quot.sound]")
+          PY
+
+      - name: Build and audit full 7-module HeadlineMasterBridge spine
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build HeadlineMasterBridge | tee headline_build_output.txt
+          if grep -E "sorryAx|error:" headline_build_output.txt; then
+            echo "ERROR: Found sorryAx or compiler error in HeadlineMasterBridge build"
+            exit 1
+          fi
+          python3 - << 'PY'
+          import re, sys
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          checked = 0
+          for line in open("headline_build_output.txt"):
+              m = re.search(r"depends on axioms:\s*\[([^\]]*)\]", line)
+              if m:
+                  checked += 1
+                  axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
+                  extra = axioms - allowed
+                  if extra:
+                      print(f"ERROR: Non-standard axioms found: {extra} in {line.strip()}")
+                      sys.exit(1)
+          print(f"OK: HeadlineMasterBridge build clean ({checked} #print axioms lines audited)")
+          PY
