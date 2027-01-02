@@ -5,7 +5,7 @@
 **Repository:** [TillyAble/CompleteRiemannVerification](https://github.com/TillyAble/CompleteRiemannVerification)  
 **Active Toolchain:** Lean 4 `v4.38.0-rc2` + Mathlib (`[propext, Classical.choice, Quot.sound]`, `0` `sorry`, `0` custom axioms)
 
-This ledger records the full chronological progression of formally verified Lean 4 milestones archived in Google Drive from December 3, 2026 through January 1, 2027. Current, canonical certificates matching the live `v0.165.0` repository reside in [`certs/`](./certs); earlier incremental step certificates and superseded editions are documented here for complete historical traceability without cluttering the active release directory.
+This ledger records the full chronological progression of formally verified Lean 4 milestones archived in Google Drive from December 3, 2026 through January 1, 2027. Current, canonical certificates matching the live `v0.171.0` repository reside in [`certs/`](./certs); earlier incremental step certificates and superseded editions are documented here for complete historical traceability without cluttering the active release directory.
 
 ---
 
@@ -13,17 +13,19 @@ This ledger records the full chronological progression of formally verified Lean
 
 | Milestone | Certificate File (`certs/`) | Verified Date | Scope & Axiom Audit | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **v0.165.0** | `PureAnalyticCore_v0165_Backlund17_5_PrimePull_Verification_Certificate.pdf` | Jan 1, 2027 | `CRV-V0165-BACKLUND175-PRIMEPULL-2027-0101-CERT` — Sharpened Backlund `35/2 = 17.5 log T` (−51.4% vs `36`) + 3 explicit closed-form Prime-Pull bounds (`|S_{wheelCutoff48}(t)| ≤ 85`), 12,501 lines, 0 RH mentions, **37/37 clean**, SHA-256 `4428c451...` | **Current Active Release** |
+| **v0.171.0** | `CRV-V0171-DVP-ZFR-2027-0101-CERT` | Jan 1, 2027 | `CRV-V0171-DVP-ZFR-2027-0101-CERT` — `ZeroFreeRegionStep68I` explicit unconditional de la Vallée Poussin zero-free region (`|Im(s)| ≥ 6 ∧ Re(s) > 1 - 1 / (1,400,000 * (log |Im(s)| + 1)) → ζ(s) ≠ 0`) with two-sided critical-strip exclusion, `PureAnalyticCore_v0171_lean4web.lean` (15,074 lines, 0 RH mentions, SHA-256 `3e0656797e7bb97159e3cf25a6d007ff82073ab40f53c6b8031182c271890c26`), **42/42 axioms clean**, 8-module `HeadlineMasterBridge` spine, 100% green GitHub Actions CI Run #33 (commit `3d9024a`) | **Current Active Release** |
+| **v0.170.0** | `CRV-V0170-BACKLUND09-2027-0101-CERT` | Jan 1, 2027 | `CRV-V0170-BACKLUND09-2027-0101-CERT` — Sub-unity Backlund bound `|S(T)| ≤ 73/2 + (9/10) log T` (`(9/10) log T + 36`), **37/37 axioms clean** | **Active (`main`)** |
+| **v0.165.0** | `PureAnalyticCore_v0165_Backlund17_5_PrimePull_Verification_Certificate.pdf` | Jan 1, 2027 | `CRV-V0165-BACKLUND175-PRIMEPULL-2027-0101-CERT` — Sharpened Backlund `35/2 = 17.5 log T` (−51.4% vs `36`) + 3 explicit closed-form Prime-Pull bounds (`|S_{wheelCutoff48}(t)| ≤ 85`), 12,501 lines, 0 RH mentions, **37/37 clean**, SHA-256 `4428c451...` | **Active (`certs/`)** |
 | **v0.164.0** | `PureAnalyticCore_v0164_Backlund19_Verification_Certificate.pdf` | Jan 1, 2027 | `CRV-V0164-BACKLUND19-2027-0101-CERT` — Sharpened Backlund `19 log T` Pure Analytic Core (−47.2% vs `36`, 12,264 lines, 0 RH mentions, **34/34 clean**, GitHub Actions CI Run #16 green in `22m 19s`, SHA-256 `eda981c8...`) | **Active (`certs/`)** |
 | **v0.163.0** | Unified GitHub Repository (`main`) | Jan 1, 2027 | Combines `PureAnalyticCore_v0162_lean4web.lean` (12,250 lines) + 7-module `HeadlineMasterBridge` spine (47,789 lines) + hardened CI | **Active (`main`)** |
 | **v0.162.0** | `PureAnalyticCore_v0162_Verification_Certificate.pdf` | Jan 1, 2027 | Pure Analytic Unconditional Core (`CRV-V0162-PURE-ANALYTIC-2027-0101-CERT`), 34/34 `#print axioms` clean, 0 RH references, SHA-256 `deede8dd...` | **Active (`certs/`)** |
 | **v0.161.0** | `PureUnconditionalCore_v0161_Verification_Certificate.pdf` | Jan 1, 2027 | Pure Unconditional Core (`CRV-V0161-PURE-UNCONDITIONAL-2027-0101-CERT`), 35/35 `#print axioms` clean, 13,425 lines, SHA-256 `9dc485cd...` | **Active (`certs/`)** |
 | **Ed. 160** | `Edition160_PhoneUnifiedBridge_Verification_Certificate.pdf` | Dec 31, 2026 | Edition 160 Phone Unified Bridge (`CRV-ED160-UNIFIED-BRIDGE-2026-1231-CERT`), 36/36 `#print axioms` clean, 14,872 lines | **Active (`certs/`)** |
-| **Step 68H** | `Step68H_Backlund_O1_Certificate.pdf` | Dec 31, 2026 | Backlund horizontal argument bound (`36π log T`), `|S(T)| ≤ 1/2 + 36 log T`, and sharpened `O(1)` actual-zero bridges, 16/16 clean | **Active (`certs/`)** |
+| **Step 68H** | `Step68H_Backlund_O1_Certificate.pdf` | Dec 31, 2026 | Backlund horizontal argument bound (`36π log T`), `|S(T)| ≤ 36 log T + 1/2`, 16/16 `#print axioms` clean | **Active (`certs/`)** |
 | **Step 68G v6** | `Step68_RiemannVonMangoldt_Complete_68A_to_68G_v6_Verification_Certificate.pdf` | Dec 31, 2026 | Unconditional Riemann–von Mangoldt explicit formula (`7 / (16πT)` error) & zero finiteness, 66/66 `#print axioms` clean | **Active (`certs/`)** |
 | **Step 67** | `CompleteRiemannVerification_Step67_GrandUnified_4Way_Verification_Certificate.pdf` | Dec 31, 2026 | Grand Unified 4-Way Equivalence (`RH ↔ GlobalLiPositivity ↔ ArithWeilPositivity ↔ Stone7DayOfRest` + `TheRule stone7Q 2`), 178/178 clean | **Active (`certs/`)** |
 | **Step 66** | `CompleteRiemannVerification_Step66_GrandUnified_Verification_Certificate.pdf` | Dec 31, 2026 | Grand Unified Closure preceding 4-way converse, 173/173 `#print axioms` clean | **Active (`certs/`)** |
-| **Zero Pred.** | `CompleteRiemannVerification_ZeroPredictionEquations_Verification_Certificate_Rev2.pdf` | Dec 31, 2026 | Equation 1 (Sun–Moon prime pull), Equation 2 (Lambert-`W₀`), and `π/φ` harmonic path identity, 11/11 clean | **Active (`certs/`)** |
+| **Zero Pred.** | `CompleteRiemannVerification_ZeroPredictionEquations_Verification_Certificate_Rev2.pdf` | Dec 31, 2026 | Equation 1 (Sun–Moon prime pull), Equation 2 (Lambert-$W_0$), and `π/φ` harmonic path identity, 11/11 clean | **Active (`certs/`)** |
 | **Closing** | `CompleteRiemannVerification_ClosingTheorem_Verification_Certificate.pdf` | Dec 31, 2026 | Closing theorem verification bridging modular spine to grand unified endpoints | **Active (`certs/`)** |
 | **v0.158.1** | `CompleteRiemannVerification_v0.158.1_Verification_Certificate.pdf` | Dec 31, 2026 | Modular Edition 158 GrandUnifiedMasterBridge release (25 modules, 145,436 lines) | **Active (`certs/`)** |
 
@@ -39,9 +41,9 @@ These earlier checkpoints were independently verified during iterative construct
 | :--- | :--- | :--- |
 | Dec 3, 2026 | `certificate_md.pdf` (`certificate_md_SUPERSEDED.pdf`) | Superseded by Edition 158+ formal certificates |
 | Dec 8, 2026 | `15_TheStone_WithAndWithout_Megatheorem_Verification_Certificate_SUPERSEDED.pdf` | Superseded by `GrandUnifiedStep67` (`Stone7DayOfRest`) |
-| Dec 9, 2026 | `23_CLEAN_LEAN_BOOK_MASTER_MEGATHEOREM_With_Lake_And_Toolchain_Verification_Certificate.pdf` | Superseded by `v0.158.1` modular release |
-| Dec 22, 2026 | `CompleteRiemannVerification_v0.112.9_Verification_Certificate.pdf` | Superseded by `v0.158.1` → `v0.163.0` |
-| Dec 26, 2026 | `CompleteRiemannVerification_v0.158.1_Verification_Certificate_SUPERSEDED.pdf` | Superseded by Dec 31 `v0.158.1` certificate |
+| Dec 9, 2026 | `23_CLEAN_LEAN_BOOK_MASTER_MEGATHEOREM_With_Lake_And_Toolchain_Verification_Certificate.pdf` | Superseded by v0.158.1 modular release |
+| Dec 22, 2026 | `CompleteRiemannVerification_v0.112.9_Verification_Certificate.pdf` | Superseded by v0.158.1 → v0.163.0 |
+| Dec 26, 2026 | `CompleteRiemannVerification_v0.158.1_Verification_Certificate_SUPERSEDED.pdf` | Superseded by Dec 31 v0.158.1 certificate |
 
 ### Phase B: Prime-Side, Weil Positivity & Steps 1–9 (Dec 27, 2026)
 
@@ -70,7 +72,7 @@ Every incremental step from Step 10A/B through Step 65 was individually kernel-v
 
 | Date (UTC) | Archived Certificate Title | Status / Superseded By |
 | :--- | :--- | :--- |
-| Dec 31, 2026 | `CompleteRiemannVerification_ZeroPredictionEquations_Verification_Certificate.pdf` | Superseded by `Rev2` (in `certs/`) |
+| Dec 31, 2026 | `CompleteRiemannVerification_ZeroPredictionEquations_Verification_Certificate.pdf` | Superseded by Rev2 (in `certs/`) |
 | Dec 31, 2026 | `Step67_Stone7Converse_Verification_Certificate.pdf` | Folded into `Step67_GrandUnified_4Way` (in `certs/`) |
 | Dec 31, 2026 | `Step68_RiemannVonMangoldt_Verification_Certificate.pdf` | Superseded by `Step68_68A_to_68G_v6` (in `certs/`) |
 | Dec 31, 2026 | `Step68_RiemannVonMangoldt_Complete_Verification_Certificate.pdf` | Superseded by `Step68_68A_to_68G_v6` (in `certs/`) |
@@ -81,4 +83,4 @@ Every incremental step from Step 10A/B through Step 65 was individually kernel-v
 
 ## Epistemic Scope
 
-Every certificate listed in this ledger reflects a Lean 4 kernel verification over the three standard foundational axioms `[propext, Classical.choice, Quot.sound]` without assuming the Riemann Hypothesis as an axiom. No unconditional proof of the Riemann Hypothesis is claimed.
+Every certificate listed in this ledger reflects a Lean 4 kernel verification over the three standard foundational axioms `[propext, Classical.choice, Quot.sound]` without assuming the Riemann Hypothesis as an axiom. **No unconditional proof of the Riemann Hypothesis is claimed.**
