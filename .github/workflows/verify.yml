@@ -19,11 +19,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -q "RiemannHypothesis" PureAnalyticCore_v0165_lean4web.lean; then
-            echo "ERROR: Found unexpected RiemannHypothesis reference in PureAnalyticCore_v0165_lean4web.lean"
+          if grep -q "RiemannHypothesis" PureAnalyticCore_v0170_lean4web.lean; then
+            echo "ERROR: Found unexpected RiemannHypothesis reference in PureAnalyticCore_v0170_lean4web.lean"
             exit 1
           fi
-          echo "OK: 0 RiemannHypothesis references in PureAnalyticCore_v0165_lean4web.lean"
+          echo "OK: 0 RiemannHypothesis references in PureAnalyticCore_v0170_lean4web.lean"
 
       - name: Static check for sorry, admit, or custom axiom across all Lean files
         shell: bash
@@ -49,18 +49,18 @@ jobs:
           lake update
           lake exe cache get
 
-      - name: Type-check PureAnalyticCore_v0165_lean4web.lean and audit all 34 axioms
+      - name: Type-check PureAnalyticCore_v0170_lean4web.lean and audit all 37 axioms
         shell: bash
         run: |
           set -euo pipefail
-          lake env lean PureAnalyticCore_v0165_lean4web.lean | tee pure_core_output.txt
+          lake env lean PureAnalyticCore_v0170_lean4web.lean | tee pure_core_output.txt
           if grep -E "sorryAx|error:" pure_core_output.txt; then
             echo "ERROR: Found sorryAx or compiler error in PureAnalyticCore"
             exit 1
           fi
           COUNT=$(grep -c "depends on axioms:" pure_core_output.txt)
           echo "Verified PureAnalyticCore #print axioms lines: $COUNT"
-          test "$COUNT" -eq 34
+          test "$COUNT" -eq 37
           python3 - << 'PY'
           import re, sys
           allowed = {"propext", "Classical.choice", "Quot.sound"}
