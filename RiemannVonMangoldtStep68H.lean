@@ -424,7 +424,7 @@ private lemma norm_riemannZeta_strip_sqrt_bound {T : ℝ} {s : ℂ}
     simp at this
     rw [this, abs_zero] at him
     linarith
-  have hs_mem : s ∈ Stone7Step52.emDomain := ⟨by linarith, hs_ne1⟩
+  have hs_mem : s ∈ Step67Spine.CompleteRiemannVerification.Stone7Step52Mobile.emDomain := ⟨by linarith, hs_ne1⟩
   set N : ℕ := Nat.floor (T / 2)
   have hN_ge2 : 2 ≤ N := (Nat.le_floor_iff (by positivity)).mpr (by push_cast; linarith)
   have hN_ge1 : 1 ≤ N := by omega
@@ -495,12 +495,12 @@ private lemma norm_riemannZeta_strip_sqrt_bound {T : ℝ} {s : ℂ}
     rw [hre2, ← rpow_neg_half_eq_inv_sqrt hN_pos]
     exact mul_le_mul_of_nonneg_left
       (Real.rpow_le_rpow_of_exponent_le hN_ge1_r (by linarith)) (by positivity)
-  have hem_norm : ‖Stone7Step51.emApprox N s‖ ≤
+  have hem_norm : ‖Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s‖ ≤
       (2 / 3 : ℝ) * (N : ℝ) * Real.sqrt (N : ℝ) +
       (1 / 2 : ℝ) * Real.sqrt (N : ℝ) +
       Real.sqrt (N : ℝ) +
       (‖s‖ / 12) * (Real.sqrt (N : ℝ))⁻¹ := by
-    unfold Stone7Step51.emApprox
+    unfold Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox
     have hadd1 := norm_add_le
       ((∑ n ∈ Finset.Ico 1 N, ((n : ℝ) : ℂ) ^ (-s)) +
         (1 / 2 : ℂ) * ((N : ℝ) : ℂ) ^ (-s) +
@@ -514,9 +514,9 @@ private lemma norm_riemannZeta_strip_sqrt_bound {T : ℝ} {s : ℂ}
       (∑ n ∈ Finset.Ico 1 N, ((n : ℝ) : ℂ) ^ (-s))
       ((1 / 2 : ℂ) * ((N : ℝ) : ℂ) ^ (-s))
     linarith only [hadd1, hadd2, hadd3, ht1, ht2, ht3, ht4]
-  have hrem_le : ‖riemannZeta s - Stone7Step51.emApprox N s‖ ≤
+  have hrem_le : ‖riemannZeta s - Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s‖ ≤
       (‖s‖ * (‖s‖ + 1) / 6) * (Real.sqrt (N : ℝ))⁻¹ := by
-    have hrem := Stone7Step52.riemannZeta_eulerMaclaurin_bound_of_emDomain hs_mem hN_ge1
+    have hrem := Step67Spine.CompleteRiemannVerification.Stone7Step52Mobile.riemannZeta_eulerMaclaurin_bound_of_emDomain hs_mem hN_ge1
     have hden_ge : (6 : ℝ) ≤ 12 * (s.re + 1) := by linarith
     have hs1 : ‖s + 1‖ ≤ ‖s‖ + 1 := by simpa using norm_add_le s 1
     have hnum_nn : 0 ≤ ‖s‖ * ‖s + 1‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
@@ -528,9 +528,9 @@ private lemma norm_riemannZeta_strip_sqrt_bound {T : ℝ} {s : ℂ}
       exact Real.rpow_le_rpow_of_exponent_le hN_ge1_r (by linarith)
     exact le_trans hrem (mul_le_mul hstep1 hpow_le (Real.rpow_pos_of_pos hN_pos _).le (by positivity))
   have htri : ‖riemannZeta s‖ ≤
-      ‖riemannZeta s - Stone7Step51.emApprox N s‖ + ‖Stone7Step51.emApprox N s‖ := by
+      ‖riemannZeta s - Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s‖ + ‖Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s‖ := by
     simpa [sub_add_cancel] using
-      norm_add_le (riemannZeta s - Stone7Step51.emApprox N s) (Stone7Step51.emApprox N s)
+      norm_add_le (riemannZeta s - Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s) (Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s)
   have h_sqrtT_le : Real.sqrt T ≤ (1 / 5 : ℝ) * (T * Real.sqrt T) := by
     have h1 : (1 : ℝ) ≤ (1 / 5 : ℝ) * T := by linarith only [hT]
     have h2 := mul_le_mul_of_nonneg_right h1 hsqrtT_pos.le
@@ -932,7 +932,7 @@ private lemma norm_riemannZeta_strip_linear_bound {T : ℝ} {s : ℂ}
     · exact hpos s hre hp
     · have hne1 : s ≠ 1 := by
         intro h; rw [h] at hn; simp at hn; linarith [(abs_le.mp hn).2]
-      have hconj := Stone7Step60.riemannZeta_conj_and_logDeriv_norm.1 s hne1
+      have hconj := Step67Spine.CompleteRiemannVerification.Stone7Step60Mobile.riemannZeta_conj_and_logDeriv_norm.1 s hne1
       have hnorm_eq : ‖riemannZeta s‖ = ‖riemannZeta (starRingEnd ℂ s)‖ := by
         rw [hconj, ← Complex.star_def, norm_star]
       rw [hnorm_eq]
@@ -1226,7 +1226,7 @@ private lemma norm_riemannZeta_one_line {t : ℝ} (ht : (5 / 2 : ℝ) ≤ |t|) :
   have hs_im : s.im = -t := by simp [s]
   have hs_ne1 : s ≠ 1 := by
     intro h; have := congrArg Complex.im h; simp [s] at this; rw [this, abs_zero] at ht; linarith
-  have hs_mem : s ∈ Stone7Step52.emDomain := ⟨by rw [hs_re]; norm_num, hs_ne1⟩
+  have hs_mem : s ∈ Step67Spine.CompleteRiemannVerification.Stone7Step52Mobile.emDomain := ⟨by rw [hs_re]; norm_num, hs_ne1⟩
   set N : ℕ := Nat.floor |t|
   have hN_ge2 : 2 ≤ N := (Nat.le_floor_iff ht_pos.le).mpr (by push_cast; linarith)
   have hN_ge1 : 1 ≤ N := by omega
@@ -1284,8 +1284,8 @@ private lemma norm_riemannZeta_one_line {t : ℝ} (ht : (5 / 2 : ℝ) ≤ |t|) :
     have hN_ge2r : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN_ge2
     rw [div_mul_div_comm, mul_one, div_le_iff₀ (by positivity)]
     nlinarith [norm_nonneg s]
-  have hem_le : ‖Stone7Step51.emApprox N s‖ ≤ 1 + Real.log |t| + 9 / 10 := by
-    unfold Stone7Step51.emApprox
+  have hem_le : ‖Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s‖ ≤ 1 + Real.log |t| + 9 / 10 := by
+    unfold Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox
     have hadd1 := norm_add_le
       ((∑ n ∈ Finset.Ico 1 N, ((n : ℝ) : ℂ) ^ (-s)) +
         (1 / 2 : ℂ) * ((N : ℝ) : ℂ) ^ (-s) +
@@ -1299,8 +1299,8 @@ private lemma norm_riemannZeta_one_line {t : ℝ} (ht : (5 / 2 : ℝ) ≤ |t|) :
       (∑ n ∈ Finset.Ico 1 N, ((n : ℝ) : ℂ) ^ (-s))
       ((1 / 2 : ℂ) * ((N : ℝ) : ℂ) ^ (-s))
     linarith only [hadd1, hadd2, hadd3, ht1, ht2, ht3, ht4]
-  have hrem_le : ‖riemannZeta s - Stone7Step51.emApprox N s‖ ≤ 1 / 3 := by
-    have hrem := Stone7Step52.riemannZeta_eulerMaclaurin_bound_of_emDomain hs_mem hN_ge1
+  have hrem_le : ‖riemannZeta s - Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s‖ ≤ 1 / 3 := by
+    have hrem := Step67Spine.CompleteRiemannVerification.Stone7Step52Mobile.riemannZeta_eulerMaclaurin_bound_of_emDomain hs_mem hN_ge1
     have hs1 : ‖s + 1‖ ≤ |t| + 2 := by
       have := norm_add_le s 1
       simp only [norm_one] at this
@@ -1317,9 +1317,9 @@ private lemma norm_riemannZeta_one_line {t : ℝ} (ht : (5 / 2 : ℝ) ≤ |t|) :
       nlinarith
     exact le_trans hrem hbound
   have htri : ‖riemannZeta s‖ ≤
-      ‖riemannZeta s - Stone7Step51.emApprox N s‖ + ‖Stone7Step51.emApprox N s‖ := by
+      ‖riemannZeta s - Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s‖ + ‖Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s‖ := by
     simpa [sub_add_cancel] using
-      norm_add_le (riemannZeta s - Stone7Step51.emApprox N s) (Stone7Step51.emApprox N s)
+      norm_add_le (riemannZeta s - Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s) (Step67Spine.CompleteRiemannVerification.Stone7Step51Mobile.emApprox N s)
   have hlog52 : (4 / 5 : ℝ) ≤ Real.log |t| := by
     have he_ub : Real.exp 1 ≤ (272 / 100 : ℝ) := by linarith [Real.exp_one_lt_d9]
     have hpow : (Real.exp 1) ^ 4 ≤ (5 / 2 : ℝ) ^ 5 := by
@@ -2146,7 +2146,7 @@ private lemma norm_riemannZeta_tilted_quarter_bound {T : ℝ} {s : ℂ}
     · exact hpos s hre0 hre4 hp
     · have hne1 : s ≠ 1 := by
         intro h; rw [h] at hn; simp at hn; linarith [(abs_le.mp hn).2]
-      have hconj := Stone7Step60.riemannZeta_conj_and_logDeriv_norm.1 s hne1
+      have hconj := Step67Spine.CompleteRiemannVerification.Stone7Step60Mobile.riemannZeta_conj_and_logDeriv_norm.1 s hne1
       have hnorm_eq : ‖riemannZeta s‖ = ‖riemannZeta (starRingEnd ℂ s)‖ := by
         rw [hconj, ← Complex.star_def, norm_star]
       rw [hnorm_eq, show s.re = (starRingEnd ℂ s).re by simp]
@@ -2351,25 +2351,25 @@ theorem backlund_horizontalZetaArg_bound {T : ℝ} (hT : 5 ≤ T)
   have hT_pos : (0 : ℝ) < T := by linarith
   -- Entire pole-cleared real-part detector centered at `z = 2` (`w = z - 2`)
   let f : ℂ → ℂ := fun w =>
-    ((w + 1 - (T : ℂ) * I) * Stone7Step53.zetaResidueExt (w + 2 + (T : ℂ) * I) +
-     (w + 1 + (T : ℂ) * I) * Stone7Step53.zetaResidueExt (w + 2 - (T : ℂ) * I)) / 2
+    ((w + 1 - (T : ℂ) * I) * Step67Spine.CompleteRiemannVerification.Stone7Step53Mobile.zetaResidueExt (w + 2 + (T : ℂ) * I) +
+     (w + 1 + (T : ℂ) * I) * Step67Spine.CompleteRiemannVerification.Stone7Step53Mobile.zetaResidueExt (w + 2 - (T : ℂ) * I)) / 2
   have hf_diff : Differentiable ℂ f := by
     have h1 : Differentiable ℂ (fun w : ℂ => w + 1 - (T : ℂ) * I) :=
       (differentiable_id.add (differentiable_const _)).sub (differentiable_const _)
-    have h2 : Differentiable ℂ (fun w : ℂ => Stone7Step53.zetaResidueExt (w + 2 + (T : ℂ) * I)) :=
-      Stone7Step53.differentiable_zetaResidueExt.comp
+    have h2 : Differentiable ℂ (fun w : ℂ => Step67Spine.CompleteRiemannVerification.Stone7Step53Mobile.zetaResidueExt (w + 2 + (T : ℂ) * I)) :=
+      Step67Spine.CompleteRiemannVerification.Stone7Step53Mobile.differentiable_zetaResidueExt.comp
         ((differentiable_id.add (differentiable_const _)).add (differentiable_const _))
     have h3 : Differentiable ℂ (fun w : ℂ => w + 1 + (T : ℂ) * I) :=
       (differentiable_id.add (differentiable_const _)).add (differentiable_const _)
-    have h4 : Differentiable ℂ (fun w : ℂ => Stone7Step53.zetaResidueExt (w + 2 - (T : ℂ) * I)) :=
-      Stone7Step53.differentiable_zetaResidueExt.comp
+    have h4 : Differentiable ℂ (fun w : ℂ => Step67Spine.CompleteRiemannVerification.Stone7Step53Mobile.zetaResidueExt (w + 2 - (T : ℂ) * I)) :=
+      Step67Spine.CompleteRiemannVerification.Stone7Step53Mobile.differentiable_zetaResidueExt.comp
         ((differentiable_id.add (differentiable_const _)).sub (differentiable_const _))
     exact ((h1.mul h2).add (h3.mul h4)).div_const 2
   have hf_eq : ∀ w : ℂ, w + 2 + (T : ℂ) * I ≠ 1 → w + 2 - (T : ℂ) * I ≠ 1 →
       f w = (((w + 1) ^ 2 + (T : ℂ) ^ 2) / 2) *
         (riemannZeta (w + 2 + (T : ℂ) * I) + riemannZeta (w + 2 - (T : ℂ) * I)) := by
     intro w hne1 hne2
-    dsimp [f, Stone7Step53.zetaResidueExt]
+    dsimp [f, Step67Spine.CompleteRiemannVerification.Stone7Step53Mobile.zetaResidueExt]
     rw [Function.update_of_ne hne1, Function.update_of_ne hne2]
     have hI2 : (I : ℂ) ^ 2 = -1 := Complex.I_sq
     linear_combination
@@ -2390,7 +2390,7 @@ theorem backlund_horizontalZetaArg_bound {T : ℝ} (hT : 5 ≤ T)
       simp [sub_eq_add_neg]
     have hsne1 : (σ : ℂ) + (T : ℂ) * I ≠ 1 := by
       intro h; have := congrArg Complex.im h; simp at this; linarith
-    rw [harg1, harg2, Stone7Step60.riemannZeta_conj_and_logDeriv_norm.1 _ hsne1,
+    rw [harg1, harg2, Step67Spine.CompleteRiemannVerification.Stone7Step60Mobile.riemannZeta_conj_and_logDeriv_norm.1 _ hsne1,
       Complex.add_conj]
     push_cast
     ring
@@ -2425,7 +2425,7 @@ theorem backlund_horizontalZetaArg_bound {T : ℝ} (hT : 5 ≤ T)
     backlund_detector_disk_bound hT f hf_eq
   -- Apply Step 68G's entire Blaschke factorization on `‖u‖ ≤ 5 / 2` and filter to `‖ρ‖ ≤ 15 / 8`
   obtain ⟨L, h, hL_norm, hL_zeros, _, _, hh_M, _, _, hfac⟩ :=
-    Stone7Step65.entire_blaschke_zero_count_and_bound hg_diff hc hM hg0 hgM
+    Step67Spine.CompleteRiemannVerification.Stone7Step65Mobile.entire_blaschke_zero_count_and_bound hg_diff hc hM hg0 hgM
   let L₁ : List ℂ := L.filter (fun ρ => decide (‖ρ‖ ≤ (15 / 8 : ℝ)))
   have hBden0 := list_prod_blaschke_den_zero L
   have hL₁_pow : c * (4 / 3 : ℝ) ^ L₁.length ≤ M := by
@@ -2613,9 +2613,9 @@ theorem lambertW_predictor_actual_zero_bridge_backlund_unconditional
   have hγm1_ge5 : (5 : ℝ) ≤ γ - 1 := by linarith
   have hγ_ge5 : (5 : ℝ) ≤ γ := by linarith
   obtain ⟨t_minus, ⟨htm_lo, htm_hi⟩, htm_ne_all, _⟩ :=
-    Stone7Step65.exists_good_height_unconditional hγm1_ge5
+    Step67Spine.CompleteRiemannVerification.Stone7Step65Mobile.exists_good_height_unconditional hγm1_ge5
   obtain ⟨t_plus, ⟨htp_lo, htp_hi⟩, htp_ne_all, _⟩ :=
-    Stone7Step65.exists_good_height_unconditional hγ_ge5
+    Step67Spine.CompleteRiemannVerification.Stone7Step65Mobile.exists_good_height_unconditional hγ_ge5
   have htm_gt_2pi : 2 * Real.pi < t_minus := lt_of_le_of_lt hγm1_ge_2pi htm_lo
   have htm_ge5 : (5 : ℝ) ≤ t_minus := by linarith
   have htp_ge5 : (5 : ℝ) ≤ t_plus := by linarith
@@ -2695,9 +2695,9 @@ theorem todaysFormula_actual_zero_bridge_backlund_unconditional
   have hγm1_ge5 : (5 : ℝ) ≤ γ - 1 := by linarith
   have hγ_ge5 : (5 : ℝ) ≤ γ := by linarith
   obtain ⟨t_minus, ⟨htm_lo, htm_hi⟩, htm_ne_all, _⟩ :=
-    Stone7Step65.exists_good_height_unconditional hγm1_ge5
+    Step67Spine.CompleteRiemannVerification.Stone7Step65Mobile.exists_good_height_unconditional hγm1_ge5
   obtain ⟨t_plus, ⟨htp_lo, htp_hi⟩, htp_ne_all, _⟩ :=
-    Stone7Step65.exists_good_height_unconditional hγ_ge5
+    Step67Spine.CompleteRiemannVerification.Stone7Step65Mobile.exists_good_height_unconditional hγ_ge5
   have htm_gt_2pi : 2 * Real.pi < t_minus := lt_of_le_of_lt hγm1_ge_2pi htm_lo
   have htm_ge5 : (5 : ℝ) ≤ t_minus := by linarith
   have htp_ge5 : (5 : ℝ) ≤ t_plus := by linarith
