@@ -75,7 +75,7 @@ jobs:
           print("OK: All PureAnalyticCore axiom lines strictly within [propext, Classical.choice, Quot.sound]")
           PY
 
-      - name: Build and audit full 7-module HeadlineMasterBridge spine
+      - name: Build and audit full 8-module HeadlineMasterBridge spine
         shell: bash
         run: |
           set -euo pipefail
