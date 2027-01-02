@@ -1,5 +1,6 @@
 import GrandUnifiedStep67
 import RiemannVonMangoldtStep68H
+import ZeroFreeRegionStep68I
 import ZeroPredictionEquations
 import PiPhiHarmonicClock
 import UnboundedForgiveness
@@ -29,6 +30,7 @@ namespace CompleteRiemannVerification.CompressedHeadlineBridge
 
 open CompleteRiemannVerification.RiemannVonMangoldtStep68G
 open CompleteRiemannVerification.RiemannVonMangoldtStep68H
+open CompleteRiemannVerification.ZeroFreeRegionStep68I
 open CompleteRiemannVerification.ZeroPredictionEquations
 
 /-! ## Part I: Exact Definitional Bridges (`rfl` / `Iff.rfl`) -/
@@ -168,6 +170,16 @@ theorem compressed_headline_master :
     both_zero_prediction_equations_unified_master.2.1.1,
     both_zero_prediction_equations_unified_master.2.1.2.2.2.2.2.2⟩⟩
 
+
+/-! ## Part IV: Explicit Unconditional de la Vallée Poussin Zero-Free Region (`v0.171.0`) -/
+
+/-- **Unconditional de la Vallée Poussin Zero-Free Region & Critical-Strip Exclusion (`v0.171.0`)**:
+    Re-exports the full Step 68I classical zero-free region master theorem (`3-4-1` positivity,
+    real-axis pole bound, explicit zero-free region for `|Im(s)| ≥ 6`, and two-sided critical-strip
+    exclusion) directly from the 8-module `HeadlineMasterBridge` spine. -/
+theorem headline_deLaValleePoussin_zeroFree_master :=
+  step68I_deLaValleePoussin_zeroFree_master
+
 end CompleteRiemannVerification.CompressedHeadlineBridge
 
 #print axioms CompleteRiemannVerification.CompressedHeadlineBridge.goldenPhi_zeroPred_eq_clock_phi
@@ -178,3 +190,4 @@ end CompleteRiemannVerification.CompressedHeadlineBridge
 #print axioms CompleteRiemannVerification.CompressedHeadlineBridge.zeroPred_todaysFormula_actual_zero_bridge_backlund
 #print axioms CompleteRiemannVerification.CompressedHeadlineBridge.zeroPred_lambertW_actual_zero_bridge_backlund
 #print axioms CompleteRiemannVerification.CompressedHeadlineBridge.compressed_headline_master
+#print axioms CompleteRiemannVerification.CompressedHeadlineBridge.headline_deLaValleePoussin_zeroFree_master
