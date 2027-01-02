@@ -1,4 +1,4 @@
-import CompleteRiemannVerification.RiemannVonMangoldtStep68G
+import RiemannVonMangoldtStep68G
 
 namespace CompleteRiemannVerification.RiemannVonMangoldtStep68H
 
