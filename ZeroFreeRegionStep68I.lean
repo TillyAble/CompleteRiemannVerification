@@ -26,17 +26,17 @@ open Step67Spine.CompleteRiemannVerification.Stone7Step64Mobile
 
 /-- Logarithmic derivative of a finite product of differentiable non-vanishing functions. -/
 private lemma hasDerivAt_list_prod_logDeriv {α : Type*} (L : List α)
-    (φ : α → ℂ → ℂ) (φ' : α → ℂ) (w : ℂ)
-    (hd : ∀ a ∈ L, HasDerivAt (φ a) (φ' a) w)
-    (hne : ∀ a ∈ L, φ a w ≠ 0) :
-    HasDerivAt (fun z => (L.map (fun a => φ a z)).prod)
-      ((L.map (fun a => φ a w)).prod * (L.map (fun a => φ' a / φ a w)).sum) w := by
+    (f : α → ℂ → ℂ) (f' : α → ℂ) (w : ℂ)
+    (hd : ∀ a ∈ L, HasDerivAt (f a) (f' a) w)
+    (hne : ∀ a ∈ L, f a w ≠ 0) :
+    HasDerivAt (fun z => (L.map (fun a => f a z)).prod)
+      ((L.map (fun a => f a w)).prod * (L.map (fun a => f' a / f a w)).sum) w := by
   induction L with
   | nil =>
     simpa using hasDerivAt_const w (1 : ℂ)
   | cons a tl ih =>
-    have hda : HasDerivAt (φ a) (φ' a) w := hd a (List.mem_cons_self ..)
-    have hnea : φ a w ≠ 0 := hne a (List.mem_cons_self ..)
+    have hda : HasDerivAt (f a) (f' a) w := hd a (List.mem_cons_self ..)
+    have hnea : f a w ≠ 0 := hne a (List.mem_cons_self ..)
     have ihtl := ih (fun b hb => hd b (List.mem_cons_of_mem _ hb))
                     (fun b hb => hne b (List.mem_cons_of_mem _ hb))
     have hmul := hda.mul ihtl
@@ -965,8 +965,8 @@ theorem criticalStripZero_re_mem_deLaValleePoussin_strip
       have : 0 ≤ Real.log |ρ.im| := Real.log_nonneg (by linarith)
       positivity
     linarith
-  have hξ : riemannXi ρ = 0 := riemannXi_zero_iff_criticalStripZero.mpr ⟨hre0, hlt1, hρ⟩
-  have hξ1 : riemannXi (1 - ρ) = 0 := by rw [riemannXi_one_sub]; exact hξ
+  have hξ : RiemannVonMangoldtStep68D.riemannXi ρ = 0 := riemannXi_zero_iff_criticalStripZero.mpr ⟨hre0, hlt1, hρ⟩
+  have hξ1 : RiemannVonMangoldtStep68D.riemannXi (1 - ρ) = 0 := by rw [riemannXi_one_sub]; exact hξ
   have hcs1 : criticalStripZero (1 - ρ) := riemannXi_zero_iff_criticalStripZero.mp hξ1
   have him1 : |(1 - ρ).im| = |ρ.im| := by simp [abs_neg]
   have hright1 : (1 - ρ).re ≤ 1 - 1 / (1400000 * (Real.log |ρ.im| + 1)) := by
