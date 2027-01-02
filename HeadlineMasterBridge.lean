@@ -19,7 +19,7 @@ Unifies the deduplicated headline theorems of `CompleteRiemannVerification` into
    plus `Stone7DayOfRest → TheRule stone7Q 2` and the shared analytic spine (Steps 16–67).
 2. `RiemannVonMangoldtStep68G` (deduplicated against `GrandUnifiedStep67`) & `RiemannVonMangoldtStep68H` —
    Unconditional real-axis nonvanishing, local rectangle factorization, RVM error bound `7/(16πT)`,
-   Backlund `S(T) = O(log T)` (`|S(T)| ≤ 1/2 + (35/2) log T`), and `O(1)` predictor-to-actual-zero closure.
+   Backlund `S(T) = O(log T)` (`|S(T)| ≤ 73/2 + (9/10) log T`), and `O(1)` predictor-to-actual-zero closure.
 3. `ZeroPredictionEquations` — Equation 1 ("Today's Formula"), Equation 2 (Lambert-`W₀` & `π/φ`
    harmonic path), exact trivial zeros, and exact algebraic equivalence.
 4. `PiPhiHarmonicClock` & `UnboundedForgiveness` — Auxiliary exact algebraic & order modules.
@@ -122,7 +122,7 @@ theorem zeroPred_lambertW_actual_zero_bridge_backlund
     Parameter-free conjunction of:
     1. All 4-way equivalences (`RH ↔ GlobalLiPositivity ↔ ArithWeilPositivity ↔ Stone7DayOfRest`)
        and threshold upgrade (`Stone7DayOfRest → TheRule stone7Q 2`);
-    2. Unconditional Backlund `S(T) = O(log T)` (`|S(T)| ≤ 1/2 + (35/2) log T`) and
+    2. Unconditional Backlund `S(T) = O(log T)` (`|S(T)| ≤ 73/2 + (9/10) log T`) and
        Riemann–von Mangoldt explicit error bound (`7/(16πT)`);
     3. Exact definitional & algebraic unification of Equation 1, Equation 2 (Lambert-`W₀`),
        `PiPhiHarmonicClock`, and `UnboundedForgiveness`. -/
@@ -141,11 +141,11 @@ theorem compressed_headline_master :
         |RiemannVonMangoldtStep68B.horizontalZetaArg T| ≤ ((35 / 2 : ℝ) * Real.pi) * Real.log T) ∧
      (∀ {T : ℝ}, 5 ≤ T →
         (∀ σ ∈ Set.Icc (1 / 2 : ℝ) 2, riemannZeta ((σ : ℂ) + (T : ℂ) * Complex.I) ≠ 0) →
-        |RiemannVonMangoldtStep68B.riemannVonMangoldtS T| ≤ 1 / 2 + (35 / 2 : ℝ) * Real.log T) ∧
+        |RiemannVonMangoldtStep68B.riemannVonMangoldtS T| ≤ 73 / 2 + (9 / 10 : ℝ) * Real.log T) ∧
      (∀ {T : ℝ}, 5 ≤ T →
         (∀ σ ∈ Set.Icc (1 / 2 : ℝ) 2, riemannZeta ((σ : ℂ) + (T : ℂ) * Complex.I) ≠ 0) →
         |(xiUpperZeroCount T : ℝ) - RiemannVonMangoldtStep68C.rvmMain T| ≤
-          1 / 2 + (35 / 2 : ℝ) * Real.log T + 7 / (16 * Real.pi * T))) ∧
+          73 / 2 + (9 / 10 : ℝ) * Real.log T + 7 / (16 * Real.pi * T))) ∧
     (ZeroPredictionEquations.goldenPhi = PiPhiHarmonicClock.phi ∧
      RiemannVonMangoldtStep68C.slowLightFactor = ZeroPredictionEquations.slowLightFactor ∧
      RiemannVonMangoldtStep68C.primePullSum = ZeroPredictionEquations.primePullSum ∧
