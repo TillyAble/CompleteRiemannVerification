@@ -70,7 +70,7 @@ theorem zeroPred_todaysFormula_actual_zero_bridge_backlund
       ρ.im = kthXiZero T_hi k hk1 hk2) ∧
     |kthXiZero T_hi k hk1 hk2 - t_k| ≤
       (2 * Real.pi / Real.log (T₀ / (2 * Real.pi))) *
-        ((35 / 2 : ℝ) * Real.log (kthXiZero T_hi k hk1 hk2 + 1) +
+        ((9 / 10 : ℝ) * Real.log (kthXiZero T_hi k hk1 hk2 + 1) + 36 +
           7 / (16 * Real.pi * (kthXiZero T_hi k hk1 hk2 - 1)) +
           |ZeroPredictionEquations.slowLightFactor t_k *
               ZeroPredictionEquations.primePullSum X t_k + soul| +
@@ -101,7 +101,7 @@ theorem zeroPred_lambertW_actual_zero_bridge_backlund
       ρ.im = kthXiZero T_hi k hk1 hk2) ∧
     |kthXiZero T_hi k hk1 hk2 - γ_hat| ≤
       (2 * Real.pi / Real.log (T₀ / (2 * Real.pi))) *
-        ((35 / 2 : ℝ) * Real.log (kthXiZero T_hi k hk1 hk2 + 1) +
+        ((9 / 10 : ℝ) * Real.log (kthXiZero T_hi k hk1 hk2 + 1) + 36 +
           7 / (16 * Real.pi * (kthXiZero T_hi k hk1 hk2 - 1)) +
           RiemannVonMangoldtStep68C.rvmMainDeriv (kthXiZero T_hi k hk1 hk2 + 1)) ∧
     ZeroPredictionEquations.harmonicBase ^
@@ -138,7 +138,7 @@ theorem compressed_headline_master :
           Step67Spine.CompleteRiemannVerification.Stone7Step45Mobile.stone7Q 2)) ∧
     ((∀ {T : ℝ}, 5 ≤ T →
         (∀ σ ∈ Set.Icc (1 / 2 : ℝ) 2, riemannZeta ((σ : ℂ) + (T : ℂ) * Complex.I) ≠ 0) →
-        |RiemannVonMangoldtStep68B.horizontalZetaArg T| ≤ ((35 / 2 : ℝ) * Real.pi) * Real.log T) ∧
+        |RiemannVonMangoldtStep68B.horizontalZetaArg T| ≤ ((9 / 10 : ℝ) * Real.log T + 36) * Real.pi) ∧
      (∀ {T : ℝ}, 5 ≤ T →
         (∀ σ ∈ Set.Icc (1 / 2 : ℝ) 2, riemannZeta ((σ : ℂ) + (T : ℂ) * Complex.I) ≠ 0) →
         |RiemannVonMangoldtStep68B.riemannVonMangoldtS T| ≤ 73 / 2 + (9 / 10 : ℝ) * Real.log T) ∧
