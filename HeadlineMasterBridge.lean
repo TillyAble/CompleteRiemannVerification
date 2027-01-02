@@ -177,7 +177,29 @@ theorem compressed_headline_master :
     Re-exports the full Step 68I classical zero-free region master theorem (`3-4-1` positivity,
     real-axis pole bound, explicit zero-free region for `|Im(s)| ≥ 6`, and two-sided critical-strip
     exclusion) directly from the 8-module `HeadlineMasterBridge` spine. -/
-theorem headline_deLaValleePoussin_zeroFree_master :=
+theorem headline_deLaValleePoussin_zeroFree_master :
+    (∀ {σ : ℝ}, 1 < σ → ∀ t : ℝ,
+      0 ≤ 3 * (-deriv riemannZeta (σ : ℂ) / riemannZeta (σ : ℂ)).re +
+          4 * (-deriv riemannZeta ((σ : ℂ) + (t : ℂ) * I) /
+                riemannZeta ((σ : ℂ) + (t : ℂ) * I)).re +
+          (-deriv riemannZeta ((σ : ℂ) + ((2 * t : ℝ) : ℂ) * I) /
+            riemannZeta ((σ : ℂ) + ((2 * t : ℝ) : ℂ) * I)).re) ∧
+    (∀ {s : ℂ}, 6 ≤ |s.im| →
+      1 - 1 / (1400000 * (Real.log |s.im| + 1)) < s.re → riemannZeta s ≠ 0) ∧
+    (∀ {ρ : ℂ}, riemannZeta ρ = 0 → 0 < ρ.re → 6 ≤ |ρ.im| →
+      1 / (1400000 * (Real.log |ρ.im| + 1)) ≤ ρ.re ∧
+      ρ.re ≤ 1 - 1 / (1400000 * (Real.log |ρ.im| + 1))) :=
+  ⟨fun hσ t => re_neg_logDeriv_zeta_three_four_one_nonneg hσ t,
+   fun ht hre => riemannZeta_ne_zero_of_deLaValleePoussin_region ht hre,
+   fun hρ hre0 ht => criticalStripZero_re_mem_deLaValleePoussin_strip hρ hre0 ht⟩
+
+end CompleteRiemannVerification.ZeroFreeRegionStep68I
+
+#print axioms CompleteRiemannVerification.ZeroFreeRegionStep68I.re_neg_logDeriv_zeta_three_four_one_nonneg
+#print axioms CompleteRiemannVerification.ZeroFreeRegionStep68I.re_neg_logDeriv_zeta_real_le
+#print axioms CompleteRiemannVerification.ZeroFreeRegionStep68I.riemannZeta_ne_zero_of_deLaValleePoussin_region
+#print axioms CompleteRiemannVerification.ZeroFreeRegionStep68I.criticalStripZero_re_mem_deLaValleePoussin_strip
+#print axioms CompleteRiemannVerification.ZeroFreeRegionStep68I.step68I_deLaValleePoussin_zeroFree_master :=
   step68I_deLaValleePoussin_zeroFree_master
 
 end CompleteRiemannVerification.CompressedHeadlineBridge
