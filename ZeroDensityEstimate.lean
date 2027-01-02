@@ -1,0 +1,1261 @@
+import Mathlib
+
+/-!
+# CompleteRiemannVerification — Edition 173 (`v0.173.0`)
+## Explicit Unconditional Zero-Density Transfer Engine `N(σ, T)`
+
+Author: Anthony Raymond Costello
+Target: Standalone `import Mathlib` (compatible with Lean 4 `v4.38.0-rc2` / `live.lean-lang.org`)
+Axiom discipline: Zero `sorry`, zero `admit`, zero custom axioms.
+
+### Overview
+This module formalizes an unconditional, completely explicit zero-density estimate engine
+for finite Dirichlet polynomials and zero sets in the critical strip:
+
+1. **Elementary Analytic Inequalities**
+   - `log_div_ge_sub_div`: `(b - a) / b ≤ Real.log (b / a)` for `0 < a < b`.
+   - `abs_log_div_ge`: `|(n : ℝ) - m| / N ≤ |Real.log (n / m)|` for `1 ≤ m, n ≤ N`, `m ≠ n`.
+   - `harmonic_le_one_add_log`: `∑ k ∈ Icc 1 N, (1 : ℝ) / k ≤ 1 + Real.log N`.
+   - `harmonic_shifted_sum_le`: shifted off-diagonal sum bounded by `2 * (1 + Real.log N)`.
+   - `sum_rpow_neg_two_sigma_le_log`: `∑ n ∈ Icc 1 N, n ^ (-2σ) ≤ 1 + Real.log N` for `1/2 ≤ σ`.
+   - `sum_rpow_neg_two_sigma_tail_le`: `∑ n ∈ Icc (X + 1) N, n ^ (-2σ) ≤ X ^ (1 - 2σ) / (2σ - 1)`
+     for `1/2 < σ` and `1 ≤ X ≤ N`.
+
+2. **Continuous Mean-Value Theorem for Finite Dirichlet Polynomials**
+   - `dirichletPoly_mean_value_on_interval`:
+     `∫ t in a..b, ‖F(t)‖² ≤ ((b - a) + 4 * N * (1 + log N)) * ∑ n=1..N ‖aₙ‖² n^(-2σ)`
+     proved directly by expanding `‖F(t)‖² = F(t) * conj(F(t))`, integrating every cross-term
+     analytically, and applying AM–GM + `abs_log_div_ge` + `harmonic_shifted_sum_le`.
+
+3. **Elementary Sobolev–Gallagher Inequality & Discrete Mean-Value Theorem**
+   - `sobolev_gallagher_elem`:
+     `‖f t₀‖² ≤ (3 / (2 * δ)) * ∫ u in a..b, ‖f u‖² + δ * ∫ u in a..b, ‖f' u‖²`
+     for `t₀ ∈ [a, b]` with `b - a = 2 * δ > 0`.
+   - `sum_dirichletPoly_separated_opt`: For any `2 / log N`-separated set `S ⊆ [0, T]` (`N ≥ 3`),
+     `∑ t ∈ S, ‖F(t)‖² ≤ (5 / 2) * log N * (T + 2 + 4 * N * (1 + log N)) * ∑ n=1..N ‖aₙ‖² n^(-2σ)`.
+
+4. **Explicit Zero-Density Strip Count & Transfer Theorems**
+   - `zeroCountStrip Z σ T`: cardinality of `ρ ∈ Z` with `σ ≤ ρ.re ≤ 1` and `0 < ρ.im ≤ T`.
+   - `zero_density_layer_bound`: explicit upper bound on any `2 / log N`-separated detected layer.
+   - `zero_density_mollified_tail_bound`: explicit `(X, N]` tail-energy zero-density bound
+     for mollified Dirichlet-polynomial detectors `R_X(s) = ∑_{n=X+1}^N aₙ n^(-s)`.
+   - `zero_density_bohr_landau_master`: master theorem bundling strip monotonicity,
+     mollifier detection, explicit discrete mean value, uniform `σ ≥ 1/2` bound, and
+     explicit `σ > 1/2` tail-saving bound.
+-/
+
+noncomputable section
+
+open scoped BigOperators
+open Finset Real Complex
+
+namespace CompleteRiemannVerification
+namespace ZeroDensityEstimate
+
+/-! ### Section 1: Elementary Analytic Inequalities -/
+
+/-- Elementary lower bound `(b - a) / b ≤ log (b / a)` for `0 < a < b`. -/
+lemma log_div_ge_sub_div {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    (b - a) / b ≤ Real.log (b / a) := by
+  have hab_pos : 0 < a / b := div_pos ha hb
+  have hexp : a / b ≤ Real.exp (-(b - a) / b) := by
+    have h1 := Real.add_one_le_exp (-(b - a) / b)
+    have h2 : -(b - a) / b + 1 = a / b := by
+      field_simp [hb.ne']
+      ring
+    linarith
+  have hlog : Real.log (a / b) ≤ -(b - a) / b := by
+    calc Real.log (a / b)
+        ≤ Real.log (Real.exp (-(b - a) / b)) := Real.log_le_log hab_pos hexp
+      _ = -(b - a) / b := Real.log_exp _
+  have hneg : Real.log (b / a) = -Real.log (a / b) := by
+    rw [Real.log_div hb.ne' ha.ne', Real.log_div ha.ne' hb.ne']
+    ring
+  have hsign : -(-(b - a) / b) = (b - a) / b := by ring
+  linarith
+
+/-- Symmetric logarithmic separation bound on `{1, ..., N}`:
+    `|(n : ℝ) - m| / N ≤ |log (n / m)|` for `1 ≤ m, n ≤ N`, `m ≠ n`. -/
+lemma abs_log_div_ge {N m n : ℕ}
+    (hm1 : 1 ≤ m) (hmN : m ≤ N) (hn1 : 1 ≤ n) (hnN : n ≤ N) (hne : m ≠ n) :
+    |(n : ℝ) - m| / (N : ℝ) ≤ |Real.log ((n : ℝ) / m)| := by
+  have hm_pos : (0 : ℝ) < m := by positivity
+  have hn_pos : (0 : ℝ) < n := by positivity
+  have hN_pos : (0 : ℝ) < N := by
+    have : 1 ≤ N := le_trans hm1 hmN
+    positivity
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have hsub_pos : (0 : ℝ) < (n : ℝ) - m := by
+      have : (m : ℝ) < n := by exact_mod_cast hlt
+      linarith
+    have h1 : ((n : ℝ) - m) / (N : ℝ) ≤ ((n : ℝ) - m) / (n : ℝ) := by
+      apply div_le_div_of_nonneg_left hsub_pos.le hn_pos
+      exact_mod_cast hnN
+    have h2 : ((n : ℝ) - m) / (n : ℝ) ≤ Real.log ((n : ℝ) / m) :=
+      log_div_ge_sub_div hm_pos hn_pos
+    rw [abs_of_pos hsub_pos, abs_of_nonneg (le_trans (div_nonneg hsub_pos.le hn_pos.le) h2)]
+    exact le_trans h1 h2
+  · have hsub_pos : (0 : ℝ) < (m : ℝ) - n := by
+      have : (n : ℝ) < m := by exact_mod_cast hgt
+      linarith
+    have h1 : ((m : ℝ) - n) / (N : ℝ) ≤ ((m : ℝ) - n) / (m : ℝ) := by
+      apply div_le_div_of_nonneg_left hsub_pos.le hm_pos
+      exact_mod_cast hmN
+    have h2 : ((m : ℝ) - n) / (m : ℝ) ≤ Real.log ((m : ℝ) / n) :=
+      log_div_ge_sub_div hn_pos hm_pos
+    have hlog_eq : Real.log ((m : ℝ) / n) = -Real.log ((n : ℝ) / m) := by
+      rw [Real.log_div hm_pos.ne' hn_pos.ne', Real.log_div hn_pos.ne' hm_pos.ne']
+      ring
+    have habs_sub : |(n : ℝ) - m| = (m : ℝ) - n := by
+      rw [abs_sub_comm, abs_of_pos hsub_pos]
+    have habs_log : |Real.log ((n : ℝ) / m)| = Real.log ((m : ℝ) / n) := by
+      rw [abs_of_nonpos]
+      · linarith
+      · linarith [div_nonneg hsub_pos.le hm_pos.le]
+    rw [habs_sub, habs_log]
+    exact le_trans h1 h2
+
+/-- Harmonic sum bound: `∑ k=1..N (1 / k) ≤ 1 + log N` for `N ≥ 1`. -/
+lemma harmonic_le_one_add_log {N : ℕ} (hN : 1 ≤ N) :
+    ∑ k ∈ Finset.Icc 1 N, (1 : ℝ) / (k : ℝ) ≤ 1 + Real.log (N : ℝ) := by
+  induction N with
+  | zero => omega
+  | succ m ih =>
+    by_cases hm : m = 0
+    · subst hm
+      simp
+    · have hm1 : 1 ≤ m := Nat.one_le_iff_ne_zero.mpr hm
+      have hsplit : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
+        ext x
+        simp [Finset.mem_Icc]
+        omega
+      have hnotmem : m + 1 ∉ Finset.Icc 1 m := by simp [Finset.mem_Icc]
+      rw [hsplit, Finset.sum_insert hnotmem]
+      have hm_pos : (0 : ℝ) < m := by positivity
+      have hm1_pos : (0 : ℝ) < (m + 1 : ℕ) := by positivity
+      have hstep : (1 : ℝ) / ((m + 1 : ℕ) : ℝ) ≤
+          Real.log ((m + 1 : ℕ) : ℝ) - Real.log (m : ℝ) := by
+        have h := log_div_ge_sub_div hm_pos hm1_pos
+        rw [Real.log_div hm1_pos.ne' hm_pos.ne'] at h
+        have hsub : (((m + 1 : ℕ) : ℝ) - (m : ℝ)) / ((m + 1 : ℕ) : ℝ) =
+            (1 : ℝ) / ((m + 1 : ℕ) : ℝ) := by
+          push_cast
+          ring
+        linarith
+      linarith [ih hm1]
+
+/-- Shifted reciprocal sum bound on `{1, ..., N}`:
+    `∑_{m=1..N, m≠n} 1 / |n - m| ≤ 2 * (1 + log N)`. -/
+lemma harmonic_shifted_sum_le {N n : ℕ} (hN : 1 ≤ N) (hn1 : 1 ≤ n) (hnN : n ≤ N) :
+    ∑ m ∈ (Finset.Icc 1 N).erase n, (1 : ℝ) / |(n : ℝ) - m| ≤
+      2 * (1 + Real.log (N : ℝ)) := by
+  let S_left := (Finset.Icc 1 N).filter (fun m => m < n)
+  let S_right := (Finset.Icc 1 N).filter (fun m => n < m)
+  have hpart : (Finset.Icc 1 N).erase n = S_left ∪ S_right := by
+    ext m
+    simp only [S_left, S_right, Finset.mem_erase, Finset.mem_union, Finset.mem_filter,
+      Finset.mem_Icc]
+    constructor
+    · rintro ⟨hne, hm1, hmN⟩
+      rcases lt_or_gt_of_ne hne with h | h
+      · exact Or.inl ⟨⟨hm1, hmN⟩, h⟩
+      · exact Or.inr ⟨⟨hm1, hmN⟩, h⟩
+    · rintro (⟨⟨hm1, hmN⟩, h⟩ | ⟨⟨hm1, hmN⟩, h⟩)
+      · exact ⟨ne_of_lt h, hm1, hmN⟩
+      · exact ⟨ne_of_gt h, hm1, hmN⟩
+  have hdisj : Disjoint S_left S_right := by
+    rw [Finset.disjoint_left]
+    intro m hl hr
+    simp only [S_left, S_right, Finset.mem_filter] at hl hr
+    omega
+  rw [hpart, Finset.sum_union hdisj]
+  have hleft : ∑ m ∈ S_left, (1 : ℝ) / |(n : ℝ) - m| ≤
+      ∑ k ∈ Finset.Icc 1 N, (1 : ℝ) / (k : ℝ) := by
+    have hsum_eq : ∑ m ∈ S_left, (1 : ℝ) / |(n : ℝ) - m| =
+        ∑ m ∈ S_left, (1 : ℝ) / ((n - m : ℕ) : ℝ) := by
+      refine Finset.sum_congr rfl ?_
+      intro m hm
+      simp only [S_left, Finset.mem_filter] at hm
+      have hcast : ((n - m : ℕ) : ℝ) = (n : ℝ) - (m : ℝ) := Nat.cast_sub (le_of_lt hm.2)
+      have hpos : (0 : ℝ) < (n : ℝ) - m := by
+        have : (m : ℝ) < n := by exact_mod_cast hm.2
+        linarith
+      rw [hcast, abs_of_pos hpos]
+    rw [hsum_eq]
+    calc ∑ m ∈ S_left, (1 : ℝ) / ((n - m : ℕ) : ℝ)
+          = ∑ k ∈ S_left.image (fun m => n - m), (1 : ℝ) / (k : ℝ) := by
+            symm
+            apply Finset.sum_image
+            intro x hx y hy hxy
+            simp only [Finset.mem_coe, S_left, Finset.mem_filter] at hx hy
+            dsimp only at hxy
+            omega
+        _ ≤ ∑ k ∈ Finset.Icc 1 N, (1 : ℝ) / (k : ℝ) := by
+            apply Finset.sum_le_sum_of_subset_of_nonneg
+            · intro k hk
+              simp only [Finset.mem_image, S_left, Finset.mem_filter, Finset.mem_Icc] at hk ⊢
+              rcases hk with ⟨m, ⟨⟨hm1, _⟩, hlt⟩, rfl⟩
+              omega
+            · intro k _ _; positivity
+  have hright : ∑ m ∈ S_right, (1 : ℝ) / |(n : ℝ) - m| ≤
+      ∑ k ∈ Finset.Icc 1 N, (1 : ℝ) / (k : ℝ) := by
+    have hsum_eq : ∑ m ∈ S_right, (1 : ℝ) / |(n : ℝ) - m| =
+        ∑ m ∈ S_right, (1 : ℝ) / ((m - n : ℕ) : ℝ) := by
+      refine Finset.sum_congr rfl ?_
+      intro m hm
+      simp only [S_right, Finset.mem_filter] at hm
+      have hcast : ((m - n : ℕ) : ℝ) = (m : ℝ) - (n : ℝ) := Nat.cast_sub (le_of_lt hm.2)
+      have hpos : (0 : ℝ) < (m : ℝ) - n := by
+        have : (n : ℝ) < m := by exact_mod_cast hm.2
+        linarith
+      rw [abs_sub_comm, abs_of_pos hpos, hcast]
+    rw [hsum_eq]
+    calc ∑ m ∈ S_right, (1 : ℝ) / ((m - n : ℕ) : ℝ)
+        = ∑ k ∈ S_right.image (fun m => m - n), (1 : ℝ) / (k : ℝ) := by
+          symm
+          apply Finset.sum_image
+          intro x hx y hy hxy
+          simp only [Finset.mem_coe, S_right, Finset.mem_filter] at hx hy
+          dsimp only at hxy
+          omega
+      _ ≤ ∑ k ∈ Finset.Icc 1 N, (1 : ℝ) / (k : ℝ) := by
+          apply Finset.sum_le_sum_of_subset_of_nonneg
+          · intro k hk
+            simp only [Finset.mem_image, S_right, Finset.mem_filter, Finset.mem_Icc] at hk ⊢
+            rcases hk with ⟨m, ⟨⟨_, hmN⟩, hgt⟩, rfl⟩
+            omega
+          · intro k _ _; positivity
+  linarith [harmonic_le_one_add_log hN]
+
+/-- Uniform critical-line Dirichlet energy bound: for `1/2 ≤ σ` and `1 ≤ N`,
+    `∑ n=1..N n^(-2σ) ≤ 1 + log N`. -/
+lemma sum_rpow_neg_two_sigma_le_log {N : ℕ} {σ : ℝ} (hN : 1 ≤ N) (hσ : (1 : ℝ) / 2 ≤ σ) :
+    ∑ n ∈ Finset.Icc 1 N, (n : ℝ) ^ (-2 * σ) ≤ 1 + Real.log (N : ℝ) := by
+  calc ∑ n ∈ Finset.Icc 1 N, (n : ℝ) ^ (-2 * σ)
+      ≤ ∑ n ∈ Finset.Icc 1 N, (1 : ℝ) / (n : ℝ) := by
+        apply Finset.sum_le_sum
+        intro n hn
+        simp only [Finset.mem_Icc] at hn
+        have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn.1
+        have h1 : (n : ℝ) ^ (-2 * σ) ≤ (n : ℝ) ^ (-1 : ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le hn1 (by linarith)
+        rw [Real.rpow_neg_one] at h1
+        simpa [one_div] using h1
+    _ ≤ 1 + Real.log (N : ℝ) := harmonic_le_one_add_log hN
+
+/-- Mollifier tail energy bound for `σ > 1/2` and `1 ≤ X ≤ N`:
+    `∑ n=X+1..N n^(-2σ) ≤ (X^(1 - 2σ) - N^(1 - 2σ)) / (2σ - 1) ≤ X^(1 - 2σ) / (2σ - 1)`. -/
+lemma sum_rpow_neg_two_sigma_tail_le {X N : ℕ} {σ : ℝ}
+    (hX : 1 ≤ X) (hXN : X ≤ N) (hσ : (1 : ℝ) / 2 < σ) :
+    ∑ n ∈ Finset.Icc (X + 1) N, (n : ℝ) ^ (-2 * σ) ≤
+      (X : ℝ) ^ (1 - 2 * σ) / (2 * σ - 1) := by
+  have hden_pos : 0 < 2 * σ - 1 := by linarith
+  have htele : ∑ n ∈ Finset.Icc (X + 1) N, (n : ℝ) ^ (-2 * σ) ≤
+      ((X : ℝ) ^ (1 - 2 * σ) - (N : ℝ) ^ (1 - 2 * σ)) / (2 * σ - 1) := by
+    induction N with
+    | zero => omega
+    | succ m ih =>
+      by_cases hm : m < X
+      · have hXeq : m + 1 = X := by omega
+        rw [hXeq]
+        have hIcc : Finset.Icc (X + 1) X = ∅ := by simp
+        rw [hIcc, Finset.sum_empty]
+        simp
+      · by_cases heq : m = X
+        · subst m
+          have hIcc : Finset.Icc (X + 1) (X + 1) = {X + 1} := by simp
+          rw [hIcc, Finset.sum_singleton]
+          have hX_pos : (0 : ℝ) < X := by positivity
+          have hlt : (X : ℝ) < ((X + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.lt_succ_self X
+          let g : ℝ → ℝ := fun u => -(u ^ (1 - 2 * σ)) / (2 * σ - 1)
+          have hcont : ContinuousOn g (Set.Icc (X : ℝ) ((X + 1 : ℕ) : ℝ)) := by
+            apply ContinuousOn.div_const
+            apply ContinuousOn.neg
+            intro u hu
+            have hu_pos : 0 < u := lt_of_lt_of_le hX_pos hu.1
+            exact (Real.continuousAt_rpow_const u (1 - 2 * σ) (Or.inl hu_pos.ne')).continuousWithinAt
+          have hderiv : ∀ u ∈ Set.Ioo (X : ℝ) ((X + 1 : ℕ) : ℝ),
+              HasDerivAt g (u ^ (-2 * σ)) u := by
+            intro u hu
+            have hu_pos : 0 < u := lt_trans hX_pos hu.1
+            have hd := Real.hasDerivAt_rpow_const (p := 1 - 2 * σ) (Or.inl hu_pos.ne')
+            have hd2 := (hd.neg).div_const (2 * σ - 1)
+            convert hd2 using 1
+            field_simp [hden_pos.ne']
+            ring_nf
+          obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope g (fun u => u ^ (-2 * σ))
+            hlt hcont hderiv
+          have hc_pos : 0 < c := lt_trans hX_pos hc.1
+          have hle : ((X + 1 : ℕ) : ℝ) ^ (-2 * σ) ≤ c ^ (-2 * σ) :=
+            Real.rpow_le_rpow_of_nonpos hc_pos hc.2.le (by linarith)
+          have hdiff : ((X + 1 : ℕ) : ℝ) - (X : ℝ) = 1 := by push_cast; ring
+          rw [hdiff, div_one] at hslope
+          have hrhs : g ((X + 1 : ℕ) : ℝ) - g (X : ℝ) =
+              ((X : ℝ) ^ (1 - 2 * σ) - ((X + 1 : ℕ) : ℝ) ^ (1 - 2 * σ)) / (2 * σ - 1) := by
+            simp only [g]
+            ring
+          linarith
+        · have hXm : X ≤ m := Nat.le_of_not_lt hm
+          have hsplit : Finset.Icc (X + 1) (m + 1) = insert (m + 1) (Finset.Icc (X + 1) m) := by
+            ext x
+            simp only [Finset.mem_Icc, Finset.mem_insert]
+            omega
+          have hnotmem : m + 1 ∉ Finset.Icc (X + 1) m := by simp [Finset.mem_Icc]
+          rw [hsplit, Finset.sum_insert hnotmem]
+          have hm_pos : (0 : ℝ) < m := by
+            have : 1 ≤ m := le_trans hX hXm
+            positivity
+          have hlt : (m : ℝ) < ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.lt_succ_self m
+          let g : ℝ → ℝ := fun u => -(u ^ (1 - 2 * σ)) / (2 * σ - 1)
+          have hcont : ContinuousOn g (Set.Icc (m : ℝ) ((m + 1 : ℕ) : ℝ)) := by
+            apply ContinuousOn.div_const
+            apply ContinuousOn.neg
+            intro u hu
+            have hu_pos : 0 < u := lt_of_lt_of_le hm_pos hu.1
+            exact (Real.continuousAt_rpow_const u (1 - 2 * σ) (Or.inl hu_pos.ne')).continuousWithinAt
+          have hderiv : ∀ u ∈ Set.Ioo (m : ℝ) ((m + 1 : ℕ) : ℝ),
+              HasDerivAt g (u ^ (-2 * σ)) u := by
+            intro u hu
+            have hu_pos : 0 < u := lt_trans hm_pos hu.1
+            have hd := Real.hasDerivAt_rpow_const (p := 1 - 2 * σ) (Or.inl hu_pos.ne')
+            have hd2 := (hd.neg).div_const (2 * σ - 1)
+            convert hd2 using 1
+            field_simp [hden_pos.ne']
+            ring_nf
+          obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope g (fun u => u ^ (-2 * σ))
+            hlt hcont hderiv
+          have hc_pos : 0 < c := lt_trans hm_pos hc.1
+          have hle : ((m + 1 : ℕ) : ℝ) ^ (-2 * σ) ≤ c ^ (-2 * σ) :=
+            Real.rpow_le_rpow_of_nonpos hc_pos hc.2.le (by linarith)
+          have hdiff : ((m + 1 : ℕ) : ℝ) - (m : ℝ) = 1 := by push_cast; ring
+          rw [hdiff, div_one] at hslope
+          have hrhs : g ((m + 1 : ℕ) : ℝ) - g (m : ℝ) =
+              ((m : ℝ) ^ (1 - 2 * σ) - ((m + 1 : ℕ) : ℝ) ^ (1 - 2 * σ)) / (2 * σ - 1) := by
+            simp only [g]
+            ring
+          have ih' := ih hXm
+          have hadd : ((X : ℝ) ^ (1 - 2 * σ) - (m : ℝ) ^ (1 - 2 * σ)) / (2 * σ - 1) +
+              ((m : ℝ) ^ (1 - 2 * σ) - ((m + 1 : ℕ) : ℝ) ^ (1 - 2 * σ)) / (2 * σ - 1) =
+              ((X : ℝ) ^ (1 - 2 * σ) - ((m + 1 : ℕ) : ℝ) ^ (1 - 2 * σ)) / (2 * σ - 1) := by
+            ring
+          linarith
+  have hN_nonneg : 0 ≤ (N : ℝ) ^ (1 - 2 * σ) := Real.rpow_nonneg (Nat.cast_nonneg N) _
+  calc ∑ n ∈ Finset.Icc (X + 1) N, (n : ℝ) ^ (-2 * σ)
+      ≤ ((X : ℝ) ^ (1 - 2 * σ) - (N : ℝ) ^ (1 - 2 * σ)) / (2 * σ - 1) := htele
+    _ ≤ (X : ℝ) ^ (1 - 2 * σ) / (2 * σ - 1) := by
+        apply div_le_div_of_nonneg_right _ hden_pos.le
+        linarith
+
+/-! ### Section 2: Continuous Mean-Value Theorem for Finite Dirichlet Polynomials -/
+
+/-- Finite Dirichlet polynomial `F(σ + it) = ∑_{n=1}^N aₙ n^(-σ - it)`. -/
+def dirichletPoly (N : ℕ) (a : ℕ → ℂ) (σ t : ℝ) : ℂ :=
+  ∑ n ∈ Finset.Icc 1 N,
+    (a n * ((((n : ℝ) ^ (-σ)) : ℝ) : ℂ)) * Complex.exp (-(Complex.I * ((t * Real.log n : ℝ) : ℂ)))
+
+/-- Weighted coefficient `bₙ = aₙ n^(-σ)`. -/
+private def dCoeff (a : ℕ → ℂ) (σ : ℝ) (n : ℕ) : ℂ :=
+  a n * ((((n : ℝ) ^ (-σ)) : ℝ) : ℂ)
+
+private lemma norm_dCoeff (a : ℕ → ℂ) (σ : ℝ) (n : ℕ) :
+    ‖dCoeff a σ n‖ = ‖a n‖ * (n : ℝ) ^ (-σ) := by
+  simp only [dCoeff, norm_mul, Complex.norm_real,
+    Real.norm_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) (-σ))]
+
+private lemma sq_norm_dCoeff (a : ℕ → ℂ) (σ : ℝ) (n : ℕ) :
+    ‖dCoeff a σ n‖ ^ 2 = ‖a n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := by
+  rw [norm_dCoeff, mul_pow]
+  congr 1
+  rw [← Real.rpow_natCast ((n : ℝ) ^ (-σ)) 2, ← Real.rpow_mul (Nat.cast_nonneg n)]
+  congr 1
+  push_cast
+  ring
+
+private lemma continuous_sum_fn {α : Type*} [TopologicalSpace α] {ι : Type*} [DecidableEq ι]
+    (s : Finset ι) (f : ι → α → ℂ) (hf : ∀ i ∈ s, Continuous (f i)) :
+    Continuous (fun x => ∑ i ∈ s, f i x) := by
+  induction s using Finset.induction_on with
+  | empty =>
+    simpa using (continuous_const : Continuous (fun _ : α => (0 : ℂ)))
+  | @insert i s hi ih =>
+    have hpt : (fun x => ∑ j ∈ insert i s, f j x) = fun x => f i x + ∑ j ∈ s, f j x := by
+      ext x; exact Finset.sum_insert hi
+    rw [hpt]
+    exact (hf i (Finset.mem_insert_self i s)).add
+      (ih (fun j hj => hf j (Finset.mem_insert_of_mem hj)))
+
+private lemma intervalIntegral_sum_fn {ι : Type*} [DecidableEq ι]
+    (s : Finset ι) (f : ι → ℝ → ℂ) (a b : ℝ)
+    (hf : ∀ i ∈ s, Continuous (f i)) :
+    ∫ t in a..b, (∑ i ∈ s, f i t) = ∑ i ∈ s, ∫ t in a..b, f i t := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    have hpt : (fun t => ∑ j ∈ insert i s, f j t) = fun t => f i t + ∑ j ∈ s, f j t := by
+      ext t; exact Finset.sum_insert hi
+    rw [hpt, Finset.sum_insert hi]
+    have hfi : Continuous (f i) := hf i (Finset.mem_insert_self i s)
+    have hfs : ∀ j ∈ s, Continuous (f j) := fun j hj => hf j (Finset.mem_insert_of_mem hj)
+    have hsum_c : Continuous (fun t => ∑ j ∈ s, f j t) := continuous_sum_fn s f hfs
+    rw [intervalIntegral.integral_add (μ := MeasureTheory.volume)
+      (hfi.intervalIntegrable a b) (hsum_c.intervalIntegrable a b), ih hfs]
+
+private lemma dirichletPoly_continuous (N : ℕ) (a : ℕ → ℂ) (σ : ℝ) :
+    Continuous (dirichletPoly N a σ) := by
+  unfold dirichletPoly
+  apply continuous_sum_fn
+  intro n _
+  apply Continuous.mul continuous_const
+  apply Complex.continuous_exp.comp
+  apply Continuous.neg
+  apply Continuous.mul continuous_const
+  apply Complex.continuous_ofReal.comp
+  exact continuous_id.mul continuous_const
+
+/-- Exact integral of `cos (ω t)` over `[a, b]` bounded by `2 / |ω|` for `ω ≠ 0`. -/
+private lemma abs_integral_cos_le {ω a b : ℝ} (hω : ω ≠ 0) :
+    |∫ t in a..b, Real.cos (ω * t)| ≤ 2 / |ω| := by
+  have hd : ∀ t : ℝ, HasDerivAt (fun u => Real.sin (ω * u) / ω) (Real.cos (ω * t)) t := by
+    intro t
+    have h1 := (Real.hasDerivAt_sin (ω * t)).comp t ((hasDerivAt_id t).const_mul ω)
+    have h2 := h1.div_const ω
+    exact h2.congr_deriv (by field_simp [hω])
+  have hint : IntervalIntegrable (fun t => Real.cos (ω * t)) MeasureTheory.volume a b :=
+    (Real.continuous_cos.comp (continuous_const.mul continuous_id)).intervalIntegrable a b
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t) hint]
+  rw [show Real.sin (ω * b) / ω - Real.sin (ω * a) / ω =
+      (Real.sin (ω * b) - Real.sin (ω * a)) / ω by ring]
+  rw [abs_div]
+  apply div_le_div_of_nonneg_right _ (abs_nonneg ω)
+  calc |Real.sin (ω * b) - Real.sin (ω * a)|
+      ≤ |Real.sin (ω * b)| + |Real.sin (ω * a)| := abs_sub _ _
+    _ ≤ 1 + 1 := add_le_add (Real.abs_sin_le_one _) (Real.abs_sin_le_one _)
+    _ = 2 := by norm_num
+
+/-- Exact integral of `exp (I * ω * t)` over `[a, b]` bounded by `2 / |ω|` for `ω ≠ 0`. -/
+private lemma norm_integral_exp_I_le {ω a b : ℝ} (hω : ω ≠ 0) :
+    ‖∫ t in a..b, Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ))‖ ≤ 2 / |ω| := by
+  have hIω : Complex.I * (ω : ℂ) ≠ 0 :=
+    mul_ne_zero Complex.I_ne_zero (Complex.ofReal_ne_zero.mpr hω)
+  have hd : ∀ t : ℝ,
+      HasDerivAt (fun u : ℝ => Complex.exp (Complex.I * ((ω * u : ℝ) : ℂ)) / (Complex.I * ω))
+        (Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ))) t := by
+    intro t
+    have hlin : HasDerivAt (fun u : ℝ => Complex.I * ((ω * u : ℝ) : ℂ))
+        (Complex.I * (ω : ℂ)) t := by
+      have h1 : HasDerivAt (fun u : ℝ => (ω * u : ℝ)) ω t := by
+        simpa using (hasDerivAt_id t).const_mul ω
+      have h2 := h1.ofReal_comp
+      simpa using h2.const_mul Complex.I
+    have hexp := (Complex.hasDerivAt_exp _).comp t hlin
+    have hdiv := hexp.div_const (Complex.I * (ω : ℂ))
+    exact hdiv.congr_deriv (by field_simp [hIω])
+  have hcont : Continuous (fun t : ℝ => Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ))) := by
+    apply Complex.continuous_exp.comp
+    apply Continuous.mul continuous_const
+    exact Complex.continuous_ofReal.comp (continuous_const.mul continuous_id)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t) (hcont.intervalIntegrable a b)]
+  rw [← sub_div, norm_div]
+  have hden : ‖Complex.I * (ω : ℂ)‖ = |ω| := by
+    simp [Complex.norm_I, Complex.norm_real]
+  rw [hden]
+  apply div_le_div_of_nonneg_right _ (abs_nonneg ω)
+  have hn1 : ‖Complex.exp (Complex.I * ((ω * b : ℝ) : ℂ))‖ = 1 := by
+    rw [show Complex.I * ((ω * b : ℝ) : ℂ) = ((ω * b : ℝ) : ℂ) * Complex.I by ring]
+    exact Complex.norm_exp_ofReal_mul_I (ω * b)
+  have hn2 : ‖Complex.exp (Complex.I * ((ω * a : ℝ) : ℂ))‖ = 1 := by
+    rw [show Complex.I * ((ω * a : ℝ) : ℂ) = ((ω * a : ℝ) : ℂ) * Complex.I by ring]
+    exact Complex.norm_exp_ofReal_mul_I (ω * a)
+  calc ‖Complex.exp (Complex.I * ((ω * b : ℝ) : ℂ)) - Complex.exp (Complex.I * ((ω * a : ℝ) : ℂ))‖
+      ≤ ‖Complex.exp (Complex.I * ((ω * b : ℝ) : ℂ))‖ +
+        ‖Complex.exp (Complex.I * ((ω * a : ℝ) : ℂ))‖ := norm_sub_le _ _
+    _ = 2 := by rw [hn1, hn2]; norm_num
+
+/-- **Unconditional Explicit Continuous Mean-Value Theorem for Finite Dirichlet Polynomials**:
+    For any `N ≥ 1`, `a_coeff : ℕ → ℂ`, `σ : ℝ`, and interval `[a, b]` (`a ≤ b`):
+    `∫ t in a..b, ‖F(σ + it)‖² ≤ ((b - a) + 4 N (1 + log N)) * ∑ n=1..N ‖aₙ‖² n^(-2σ)`. -/
+theorem dirichletPoly_mean_value_on_interval (N : ℕ) (a_coeff : ℕ → ℂ) (σ a b : ℝ)
+    (hN : 1 ≤ N) (hab : a ≤ b) :
+    ∫ t in a..b, ‖dirichletPoly N a_coeff σ t‖ ^ 2 ≤
+      ((b - a) + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+        ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := by
+  let S := Finset.Icc 1 N
+  let c := dCoeff a_coeff σ
+  have hsq_eq : ∀ t : ℝ,
+      ((‖dirichletPoly N a_coeff σ t‖ ^ 2 : ℝ) : ℂ) =
+        ∑ m ∈ S, ∑ n ∈ S,
+          (c m * starRingEnd ℂ (c n)) *
+            Complex.exp (Complex.I * (((Real.log n - Real.log m) * t : ℝ) : ℂ)) := by
+    intro t
+    have hmul : ((‖dirichletPoly N a_coeff σ t‖ ^ 2 : ℝ) : ℂ) =
+        dirichletPoly N a_coeff σ t * starRingEnd ℂ (dirichletPoly N a_coeff σ t) := by
+      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    rw [hmul]
+    unfold dirichletPoly
+    rw [map_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl ?_
+    intro m _
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl ?_
+    intro n _
+    rw [map_mul, ← Complex.exp_conj]
+    have hconj_arg :
+        starRingEnd ℂ (-(Complex.I * ((t * Real.log n : ℝ) : ℂ))) =
+          Complex.I * ((t * Real.log n : ℝ) : ℂ) := by
+      rw [map_neg, map_mul, Complex.conj_I, Complex.conj_ofReal]
+      ring
+    rw [hconj_arg]
+    have hexp_mul :
+        Complex.exp (-(Complex.I * ((t * Real.log m : ℝ) : ℂ))) *
+          Complex.exp (Complex.I * ((t * Real.log n : ℝ) : ℂ)) =
+          Complex.exp (Complex.I * (((Real.log n - Real.log m) * t : ℝ) : ℂ)) := by
+      rw [← Complex.exp_add]
+      congr 1
+      push_cast
+      ring
+    calc (c m * Complex.exp (-(Complex.I * ((t * Real.log m : ℝ) : ℂ)))) *
+          (starRingEnd ℂ (c n) * Complex.exp (Complex.I * ((t * Real.log n : ℝ) : ℂ)))
+        = (c m * starRingEnd ℂ (c n)) *
+            (Complex.exp (-(Complex.I * ((t * Real.log m : ℝ) : ℂ))) *
+              Complex.exp (Complex.I * ((t * Real.log n : ℝ) : ℂ))) := by ring
+      _ = (c m * starRingEnd ℂ (c n)) *
+            Complex.exp (Complex.I * (((Real.log n - Real.log m) * t : ℝ) : ℂ)) := by
+          rw [hexp_mul]
+  have hint_complex :
+      ((∫ t in a..b, ‖dirichletPoly N a_coeff σ t‖ ^ 2 : ℝ) : ℂ) =
+        ∑ m ∈ S, ∑ n ∈ S,
+          (c m * starRingEnd ℂ (c n)) *
+            ∫ t in a..b, Complex.exp (Complex.I * (((Real.log n - Real.log m) * t : ℝ) : ℂ)) := by
+    have hcast_int :
+        ((∫ t in a..b, ‖dirichletPoly N a_coeff σ t‖ ^ 2 : ℝ) : ℂ) =
+          ∫ t in a..b, ((‖dirichletPoly N a_coeff σ t‖ ^ 2 : ℝ) : ℂ) := by
+      exact (intervalIntegral.integral_ofReal (μ := MeasureTheory.volume) (a := a) (b := b)
+        (f := fun t => ‖dirichletPoly N a_coeff σ t‖ ^ 2)).symm
+    rw [hcast_int]
+    simp_rw [hsq_eq]
+    have hterm_c : ∀ m n : ℕ, Continuous (fun t : ℝ =>
+        (c m * starRingEnd ℂ (c n)) *
+          Complex.exp (Complex.I * (((Real.log n - Real.log m) * t : ℝ) : ℂ))) := by
+      intro m n
+      apply Continuous.mul continuous_const
+      apply Complex.continuous_exp.comp
+      apply Continuous.mul continuous_const
+      exact Complex.continuous_ofReal.comp (continuous_const.mul continuous_id)
+    rw [intervalIntegral_sum_fn S _ a b (fun m _ => continuous_sum_fn S _ (fun n _ => hterm_c m n))]
+    refine Finset.sum_congr rfl ?_
+    intro m _
+    rw [intervalIntegral_sum_fn S _ a b (fun n _ => hterm_c m n)]
+    refine Finset.sum_congr rfl ?_
+    intro n _
+    exact intervalIntegral.integral_const_mul _ _
+  have hbound_norm :
+      ∫ t in a..b, ‖dirichletPoly N a_coeff σ t‖ ^ 2 ≤
+        (b - a) * ∑ m ∈ S, ‖c m‖ ^ 2 +
+          ∑ m ∈ S, ∑ n ∈ S.erase m,
+            ‖c m‖ * ‖c n‖ * (2 / |Real.log ((n : ℝ) / m)|) := by
+    have hnn : 0 ≤ ∫ t in a..b, ‖dirichletPoly N a_coeff σ t‖ ^ 2 :=
+      intervalIntegral.integral_nonneg hab (fun t _ => sq_nonneg _)
+    calc ∫ t in a..b, ‖dirichletPoly N a_coeff σ t‖ ^ 2
+        = ‖((∫ t in a..b, ‖dirichletPoly N a_coeff σ t‖ ^ 2 : ℝ) : ℂ)‖ := by
+          rw [Complex.norm_real, Real.norm_of_nonneg hnn]
+      _ = ‖∑ m ∈ S, ∑ n ∈ S,
+            (c m * starRingEnd ℂ (c n)) *
+              ∫ t in a..b, Complex.exp (Complex.I * (((Real.log n - Real.log m) * t : ℝ) : ℂ))‖ := by
+          rw [hint_complex]
+      _ ≤ ∑ m ∈ S, ‖∑ n ∈ S,
+            (c m * starRingEnd ℂ (c n)) *
+              ∫ t in a..b, Complex.exp (Complex.I * (((Real.log n - Real.log m) * t : ℝ) : ℂ))‖ :=
+          norm_sum_le _ _
+      _ ≤ ∑ m ∈ S, ∑ n ∈ S,
+            ‖(c m * starRingEnd ℂ (c n)) *
+              ∫ t in a..b, Complex.exp (Complex.I * (((Real.log n - Real.log m) * t : ℝ) : ℂ))‖ :=
+          Finset.sum_le_sum (fun m _ => norm_sum_le _ _)
+      _ = ∑ m ∈ S, ((b - a) * ‖c m‖ ^ 2 +
+            ∑ n ∈ S.erase m,
+              ‖(c m * starRingEnd ℂ (c n)) *
+                ∫ t in a..b, Complex.exp (Complex.I * (((Real.log n - Real.log m) * t : ℝ) : ℂ))‖) := by
+          refine Finset.sum_congr rfl ?_
+          intro m hm
+          rw [← Finset.add_sum_erase S _ hm]
+          congr 1
+          simp only [sub_self, zero_mul, Complex.ofReal_zero, mul_zero, Complex.exp_zero,
+            intervalIntegral.integral_const, norm_mul, norm_smul, norm_one, mul_one,
+            RCLike.norm_conj, Real.norm_of_nonneg (sub_nonneg.mpr hab)]
+          ring
+      _ = (b - a) * ∑ m ∈ S, ‖c m‖ ^ 2 +
+            ∑ m ∈ S, ∑ n ∈ S.erase m,
+              ‖(c m * starRingEnd ℂ (c n)) *
+                ∫ t in a..b, Complex.exp (Complex.I * (((Real.log n - Real.log m) * t : ℝ) : ℂ))‖ := by
+          rw [Finset.sum_add_distrib, Finset.mul_sum]
+      _ ≤ (b - a) * ∑ m ∈ S, ‖c m‖ ^ 2 +
+            ∑ m ∈ S, ∑ n ∈ S.erase m,
+              ‖c m‖ * ‖c n‖ * (2 / |Real.log ((n : ℝ) / m)|) := by
+          gcongr with m hm n hn
+          rw [Finset.mem_erase] at hn
+          simp only [S, Finset.mem_Icc] at hm hn
+          have hm_pos : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
+          have hn_pos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+          have hlog_eq : Real.log (n : ℝ) - Real.log (m : ℝ) = Real.log ((n : ℝ) / m) :=
+            (Real.log_div hn_pos.ne' hm_pos.ne').symm
+          have hω_ne : Real.log ((n : ℝ) / m) ≠ 0 := by
+            intro hzero
+            have habs := abs_log_div_ge hm.1 hm.2 hn.2.1 hn.2.2 hn.1.symm
+            rw [hzero, abs_zero] at habs
+            have hN_pos : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
+            have hnum_pos : (0 : ℝ) < |(n : ℝ) - m| := by
+              rw [abs_pos]
+              exact sub_ne_zero.mpr (by exact_mod_cast hn.1)
+            linarith [div_pos hnum_pos hN_pos]
+          rw [norm_mul, norm_mul, RCLike.norm_conj, hlog_eq]
+          apply mul_le_mul_of_nonneg_left (norm_integral_exp_I_le hω_ne)
+          positivity
+  have hoff_diag :
+      ∑ m ∈ S, ∑ n ∈ S.erase m, ‖c m‖ * ‖c n‖ * (2 / |Real.log ((n : ℝ) / m)|) ≤
+        4 * (N : ℝ) * (1 + Real.log (N : ℝ)) * ∑ m ∈ S, ‖c m‖ ^ 2 := by
+    have hamgm :
+        ∑ m ∈ S, ∑ n ∈ S.erase m, ‖c m‖ * ‖c n‖ * (2 / |Real.log ((n : ℝ) / m)|) ≤
+          ∑ m ∈ S, ∑ n ∈ S.erase m,
+            (‖c m‖ ^ 2 + ‖c n‖ ^ 2) / |Real.log ((n : ℝ) / m)| := by
+      apply Finset.sum_le_sum
+      intro m _
+      apply Finset.sum_le_sum
+      intro n _
+      have h2 : 2 * ‖c m‖ * ‖c n‖ ≤ ‖c m‖ ^ 2 + ‖c n‖ ^ 2 := by nlinarith [sq_nonneg (‖c m‖ - ‖c n‖)]
+      have hl : ‖c m‖ * ‖c n‖ * (2 / |Real.log ((n : ℝ) / m)|) =
+          (2 * ‖c m‖ * ‖c n‖) / |Real.log ((n : ℝ) / m)| := by ring
+      rw [hl]
+      exact div_le_div_of_nonneg_right h2 (abs_nonneg _)
+    have hsplit_sum :
+        ∑ m ∈ S, ∑ n ∈ S.erase m, (‖c m‖ ^ 2 + ‖c n‖ ^ 2) / |Real.log ((n : ℝ) / m)| =
+          2 * ∑ m ∈ S, ‖c m‖ ^ 2 * ∑ n ∈ S.erase m, (1 : ℝ) / |Real.log ((n : ℝ) / m)| := by
+      have h1 : ∀ m n : ℕ, (‖c m‖ ^ 2 + ‖c n‖ ^ 2) / |Real.log ((n : ℝ) / m)| =
+          ‖c m‖ ^ 2 * ((1 : ℝ) / |Real.log ((n : ℝ) / m)|) +
+            ‖c n‖ ^ 2 * ((1 : ℝ) / |Real.log ((n : ℝ) / m)|) := by
+        intro m n; ring
+      simp_rw [h1, Finset.sum_add_distrib, ← Finset.mul_sum]
+      have hswap :
+          ∑ m ∈ S, ∑ n ∈ S.erase m, ‖c n‖ ^ 2 * (1 / |Real.log ((n : ℝ) / m)|) =
+            ∑ m ∈ S, ∑ n ∈ S.erase m, ‖c m‖ ^ 2 * (1 / |Real.log ((n : ℝ) / m)|) := by
+        have hsum_ite : ∀ (f : ℕ → ℕ → ℝ),
+            ∑ m ∈ S, ∑ n ∈ S.erase m, f m n =
+              ∑ m ∈ S, ∑ n ∈ S, if n ≠ m then f m n else 0 := by
+          intro f
+          refine Finset.sum_congr rfl ?_
+          intro m _
+          rw [← Finset.sum_filter]
+          congr 1
+          ext n
+          simp [Finset.mem_erase, Finset.mem_filter, and_comm]
+        rw [hsum_ite, hsum_ite, Finset.sum_comm]
+        refine Finset.sum_congr rfl ?_
+        intro m hm
+        refine Finset.sum_congr rfl ?_
+        intro n hn
+        simp only [S, Finset.mem_Icc] at hm hn
+        by_cases hne : m ≠ n
+        · simp only [hne, hne.symm, ne_eq, not_false_eq_true, ↓reduceIte]
+          have hm_pos : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
+          have hn_pos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+          have habs_sym : |Real.log ((m : ℝ) / n)| = |Real.log ((n : ℝ) / m)| := by
+            rw [Real.log_div hm_pos.ne' hn_pos.ne', Real.log_div hn_pos.ne' hm_pos.ne',
+              abs_sub_comm]
+          rw [habs_sym]
+        · push Not at hne
+          simp [hne]
+      rw [hswap]
+      simp_rw [← Finset.mul_sum]
+      ring
+    have hrow : ∀ m ∈ S,
+        ∑ n ∈ S.erase m, (1 : ℝ) / |Real.log ((n : ℝ) / m)| ≤
+          2 * (N : ℝ) * (1 + Real.log (N : ℝ)) := by
+      intro m hm
+      simp only [S, Finset.mem_Icc] at hm
+      calc ∑ n ∈ S.erase m, (1 : ℝ) / |Real.log ((n : ℝ) / m)|
+          ≤ ∑ n ∈ S.erase m, (N : ℝ) / |(m : ℝ) - n| := by
+            apply Finset.sum_le_sum
+            intro n hn
+            rw [Finset.mem_erase] at hn
+            simp only [S, Finset.mem_Icc] at hn
+            have habs := abs_log_div_ge hm.1 hm.2 hn.2.1 hn.2.2 hn.1.symm
+            have hN_pos : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
+            have hnum_pos : (0 : ℝ) < |(n : ℝ) - m| := by
+              rw [abs_pos]
+              exact sub_ne_zero.mpr (by exact_mod_cast hn.1)
+            have hinv : (1 : ℝ) / |Real.log ((n : ℝ) / m)| ≤ (N : ℝ) / |(n : ℝ) - m| := by
+              have hdiv_pos : 0 < |(n : ℝ) - m| / (N : ℝ) := div_pos hnum_pos hN_pos
+              simpa [one_div_div] using one_div_le_one_div_of_le hdiv_pos habs
+            rwa [abs_sub_comm] at hinv
+        _ = (N : ℝ) * ∑ n ∈ S.erase m, (1 : ℝ) / |(m : ℝ) - n| := by
+            rw [Finset.mul_sum]
+            refine Finset.sum_congr rfl ?_
+            intro n _; ring
+        _ ≤ (N : ℝ) * (2 * (1 + Real.log (N : ℝ))) := by
+            apply mul_le_mul_of_nonneg_left (harmonic_shifted_sum_le hN hm.1 hm.2)
+            positivity
+        _ = 2 * (N : ℝ) * (1 + Real.log (N : ℝ)) := by ring
+    calc ∑ m ∈ S, ∑ n ∈ S.erase m, ‖c m‖ * ‖c n‖ * (2 / |Real.log ((n : ℝ) / m)|)
+        ≤ ∑ m ∈ S, ∑ n ∈ S.erase m, (‖c m‖ ^ 2 + ‖c n‖ ^ 2) / |Real.log ((n : ℝ) / m)| := hamgm
+      _ = 2 * ∑ m ∈ S, ‖c m‖ ^ 2 * ∑ n ∈ S.erase m, (1 : ℝ) / |Real.log ((n : ℝ) / m)| := hsplit_sum
+      _ ≤ 2 * ∑ m ∈ S, ‖c m‖ ^ 2 * (2 * (N : ℝ) * (1 + Real.log (N : ℝ))) := by
+          apply mul_le_mul_of_nonneg_left _ (by norm_num)
+          apply Finset.sum_le_sum
+          intro m hm
+          exact mul_le_mul_of_nonneg_left (hrow m hm) (sq_nonneg _)
+      _ = 4 * (N : ℝ) * (1 + Real.log (N : ℝ)) * ∑ m ∈ S, ‖c m‖ ^ 2 := by
+          rw [← Finset.sum_mul]
+          ring
+  have hsq_sum : ∑ n ∈ S, ‖c n‖ ^ 2 = ∑ n ∈ S, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) :=
+    Finset.sum_congr rfl (fun n _ => sq_norm_dCoeff a_coeff σ n)
+  calc ∫ t in a..b, ‖dirichletPoly N a_coeff σ t‖ ^ 2
+      ≤ (b - a) * ∑ m ∈ S, ‖c m‖ ^ 2 +
+          ∑ m ∈ S, ∑ n ∈ S.erase m, ‖c m‖ * ‖c n‖ * (2 / |Real.log ((n : ℝ) / m)|) := hbound_norm
+    _ ≤ (b - a) * ∑ m ∈ S, ‖c m‖ ^ 2 +
+          4 * (N : ℝ) * (1 + Real.log (N : ℝ)) * ∑ m ∈ S, ‖c m‖ ^ 2 := by linarith
+    _ = ((b - a) + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) * ∑ m ∈ S, ‖c m‖ ^ 2 := by ring
+    _ = ((b - a) + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+          ∑ n ∈ S, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := by rw [hsq_sum]
+
+/-! ### Section 3: Elementary Sobolev–Gallagher Inequality & Discrete Mean-Value Theorem -/
+
+/-- Exact derivative of a finite Dirichlet polynomial in the vertical variable `t`. -/
+lemma dirichletPoly_hasDerivAt (N : ℕ) (a : ℕ → ℂ) (σ t : ℝ) :
+    HasDerivAt (dirichletPoly N a σ)
+      (dirichletPoly N (fun n => -Complex.I * ((Real.log n : ℝ) : ℂ) * a n) σ t) t := by
+  unfold dirichletPoly
+  have hterm : ∀ n ∈ Finset.Icc 1 N,
+      HasDerivAt (fun u : ℝ =>
+        (a n * ((((n : ℝ) ^ (-σ)) : ℝ) : ℂ)) * Complex.exp (-(Complex.I * ((u * Real.log n : ℝ) : ℂ))))
+        ((-Complex.I * ((Real.log n : ℝ) : ℂ) * a n * ((((n : ℝ) ^ (-σ)) : ℝ) : ℂ)) *
+          Complex.exp (-(Complex.I * ((t * Real.log n : ℝ) : ℂ)))) t := by
+    intro n _
+    have hlin : HasDerivAt (fun u : ℝ => -(Complex.I * ((u * Real.log n : ℝ) : ℂ)))
+        (-(Complex.I * ((Real.log n : ℝ) : ℂ))) t := by
+      have h1 : HasDerivAt (fun u : ℝ => u * Real.log n) (Real.log n) t := by
+        simpa using (hasDerivAt_id t).mul_const (Real.log n)
+      have h2 := (h1.ofReal_comp.const_mul Complex.I).neg
+      exact h2
+    have hexp := (Complex.hasDerivAt_exp _).comp t hlin
+    have hmul := hexp.const_mul (a n * ((((n : ℝ) ^ (-σ)) : ℝ) : ℂ))
+    exact hmul.congr_deriv (by ring)
+  simpa using HasDerivAt.fun_sum hterm
+
+/-- Elementary 1D Sobolev–Gallagher inequality (zero Cauchy–Schwarz needed):
+    For `f : ℝ → ℂ` with continuous derivative `f'`, `t₀ ∈ [a, b]`, and `b - a = 2 * δ > 0`:
+    `‖f t₀‖² ≤ (3 / (2 * δ)) * ∫ u in a..b, ‖f u‖² + δ * ∫ u in a..b, ‖f' u‖²`. -/
+lemma sobolev_gallagher_elem {f f' : ℝ → ℂ} {a b t₀ δ : ℝ}
+    (hδ : 0 < δ) (hba : b - a = 2 * δ) (ht₀ : t₀ ∈ Set.Icc a b)
+    (hderiv : ∀ t : ℝ, HasDerivAt f (f' t) t) (hcont' : Continuous f') :
+    ‖f t₀‖ ^ 2 ≤
+      (3 / (2 * δ)) * (∫ u in a..b, ‖f u‖ ^ 2) + δ * (∫ u in a..b, ‖f' u‖ ^ 2) := by
+  have hab : a ≤ b := by linarith
+  have hcont : Continuous f :=
+    continuous_iff_continuousAt.mpr (fun t => (hderiv t).continuousAt)
+  let g : ℝ → ℝ := fun u => ‖f u‖ ^ 2
+  have hg_cont : Continuous g := (continuous_norm.comp hcont).pow 2
+  have hg'_cont : Continuous (fun u => ‖f' u‖ ^ 2) := (continuous_norm.comp hcont').pow 2
+  have hg_deriv : ∀ t : ℝ, HasDerivAt g (2 * ((starRingEnd ℂ (f t) * f' t).re)) t := by
+    intro t
+    have hf := hderiv t
+    have hre : HasDerivAt (fun u => (f u).re) (f' t).re t :=
+      Complex.reCLM.hasFDerivAt.comp_hasDerivAt t hf
+    have him : HasDerivAt (fun u => (f u).im) (f' t).im t :=
+      Complex.imCLM.hasFDerivAt.comp_hasDerivAt t hf
+    have hsq : HasDerivAt (fun u => (f u).re * (f u).re + (f u).im * (f u).im)
+        (2 * ((starRingEnd ℂ (f t) * f' t).re)) t := by
+      have h1 := (hre.mul hre).add (him.mul him)
+      convert h1 using 1
+      simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im]
+      ring
+    have heq : g = fun u => (f u).re * (f u).re + (f u).im * (f u).im := by
+      funext u
+      simp only [g, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+    rwa [heq]
+  have hderiv_le : ∀ t : ℝ,
+      |2 * ((starRingEnd ℂ (f t) * f' t).re)| ≤ (1 / δ) * g t + δ * ‖f' t‖ ^ 2 := by
+    intro t
+    have h1 : |(starRingEnd ℂ (f t) * f' t).re| ≤ ‖f t‖ * ‖f' t‖ := by
+      calc |(starRingEnd ℂ (f t) * f' t).re|
+          ≤ ‖starRingEnd ℂ (f t) * f' t‖ := Complex.abs_re_le_norm _
+        _ = ‖f t‖ * ‖f' t‖ := by rw [norm_mul, RCLike.norm_conj]
+    have h2 : 2 * (‖f t‖ * ‖f' t‖) ≤ (1 / δ) * ‖f t‖ ^ 2 + δ * ‖f' t‖ ^ 2 := by
+      have hsq : 0 ≤ (‖f t‖ - δ * ‖f' t‖) ^ 2 := sq_nonneg _
+      have h3 : 2 * δ * (‖f t‖ * ‖f' t‖) ≤ ‖f t‖ ^ 2 + δ ^ 2 * ‖f' t‖ ^ 2 := by nlinarith
+      have h4 := div_le_div_of_nonneg_right h3 hδ.le
+      field_simp [hδ.ne'] at h4 ⊢
+      linarith
+    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+    linarith
+  have hpt : ∀ u ∈ Set.Icc a b,
+      g t₀ ≤ g u + ∫ v in a..b, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) := by
+    intro u hu
+    have hcont_d : Continuous (fun v => 2 * ((starRingEnd ℂ (f v) * f' v).re)) :=
+      continuous_const.mul (Complex.continuous_re.comp ((Complex.continuous_conj.comp hcont).mul hcont'))
+    have hcont_rhs : Continuous (fun v => (1 / δ) * g v + δ * ‖f' v‖ ^ 2) :=
+      (continuous_const.mul hg_cont).add (continuous_const.mul hg'_cont)
+    have hftc : g t₀ - g u = ∫ v in u..t₀, 2 * ((starRingEnd ℂ (f v) * f' v).re) :=
+      (intervalIntegral.integral_eq_sub_of_hasDerivAt (fun v _ => hg_deriv v)
+        (hcont_d.intervalIntegrable (μ := MeasureTheory.volume) u t₀)).symm
+    have habs_int :
+        |∫ v in u..t₀, 2 * ((starRingEnd ℂ (f v) * f' v).re)| ≤
+          ∫ v in a..b, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) := by
+      rcases le_total u t₀ with hut | htu
+      · calc |∫ v in u..t₀, 2 * ((starRingEnd ℂ (f v) * f' v).re)|
+            ≤ ∫ v in u..t₀, |2 * ((starRingEnd ℂ (f v) * f' v).re)| :=
+              intervalIntegral.abs_integral_le_integral_abs hut
+          _ ≤ ∫ v in u..t₀, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) :=
+              intervalIntegral.integral_mono_on hut
+                (hcont_d.abs.intervalIntegrable u t₀)
+                (hcont_rhs.intervalIntegrable u t₀)
+                (fun v _ => hderiv_le v)
+          _ ≤ ∫ v in a..b, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) := by
+              have h1 := intervalIntegral.integral_add_adjacent_intervals
+                (hcont_rhs.intervalIntegrable (μ := MeasureTheory.volume) a u)
+                (hcont_rhs.intervalIntegrable (μ := MeasureTheory.volume) u t₀)
+              have h2 := intervalIntegral.integral_add_adjacent_intervals
+                (hcont_rhs.intervalIntegrable (μ := MeasureTheory.volume) a t₀)
+                (hcont_rhs.intervalIntegrable (μ := MeasureTheory.volume) t₀ b)
+              have hnn1 : 0 ≤ ∫ v in a..u, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) :=
+                intervalIntegral.integral_nonneg hu.1 (fun v _ => by positivity)
+              have hnn2 : 0 ≤ ∫ v in t₀..b, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) :=
+                intervalIntegral.integral_nonneg ht₀.2 (fun v _ => by positivity)
+              rw [← h2, ← h1]
+              linarith
+      · rw [intervalIntegral.integral_symm, abs_neg]
+        calc |∫ v in t₀..u, 2 * ((starRingEnd ℂ (f v) * f' v).re)|
+            ≤ ∫ v in t₀..u, |2 * ((starRingEnd ℂ (f v) * f' v).re)| :=
+              intervalIntegral.abs_integral_le_integral_abs htu
+          _ ≤ ∫ v in t₀..u, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) :=
+              intervalIntegral.integral_mono_on htu
+                (hcont_d.abs.intervalIntegrable t₀ u)
+                (hcont_rhs.intervalIntegrable t₀ u)
+                (fun v _ => hderiv_le v)
+          _ ≤ ∫ v in a..b, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) := by
+              have h1 := intervalIntegral.integral_add_adjacent_intervals
+                (hcont_rhs.intervalIntegrable (μ := MeasureTheory.volume) a t₀)
+                (hcont_rhs.intervalIntegrable (μ := MeasureTheory.volume) t₀ u)
+              have h2 := intervalIntegral.integral_add_adjacent_intervals
+                (hcont_rhs.intervalIntegrable (μ := MeasureTheory.volume) a u)
+                (hcont_rhs.intervalIntegrable (μ := MeasureTheory.volume) u b)
+              have hnn1 : 0 ≤ ∫ v in a..t₀, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) :=
+                intervalIntegral.integral_nonneg ht₀.1 (fun v _ => by positivity)
+              have hnn2 : 0 ≤ ∫ v in u..b, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) :=
+                intervalIntegral.integral_nonneg hu.2 (fun v _ => by positivity)
+              rw [← h2, ← h1]
+              linarith
+    have hdiff_le : g t₀ - g u ≤ ∫ v in a..b, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2) := by
+      linarith [le_abs_self (∫ v in u..t₀, 2 * ((starRingEnd ℂ (f v) * f' v).re))]
+    linarith
+  let C := ∫ v in a..b, ((1 / δ) * g v + δ * ‖f' v‖ ^ 2)
+  have hint_avg : (b - a) * g t₀ ≤ (∫ u in a..b, g u) + (b - a) * C := by
+    have hmono := intervalIntegral.integral_mono_on (μ := MeasureTheory.volume) hab
+      (intervalIntegrable_const (μ := MeasureTheory.volume) (c := g t₀))
+      ((hg_cont.add continuous_const).intervalIntegrable (μ := MeasureTheory.volume) a b)
+      (fun u hu => hpt u hu)
+    change (∫ _ in a..b, g t₀) ≤ ∫ u in a..b, (g u + C) at hmono
+    rw [intervalIntegral.integral_const, smul_eq_mul,
+      intervalIntegral.integral_add (μ := MeasureTheory.volume)
+        (hg_cont.intervalIntegrable (μ := MeasureTheory.volume) a b)
+        (intervalIntegrable_const (μ := MeasureTheory.volume) (c := C)),
+      intervalIntegral.integral_const, smul_eq_mul] at hmono
+    exact hmono
+  have hC_eq : C = (1 / δ) * (∫ v in a..b, g v) + δ * (∫ v in a..b, ‖f' v‖ ^ 2) := by
+    simp only [C]
+    have h_add := intervalIntegral.integral_add (μ := MeasureTheory.volume)
+      (a := a) (b := b)
+      (f := fun v => (1 / δ) * g v)
+      (g := fun v => δ * ‖f' v‖ ^ 2)
+      ((continuous_const.mul hg_cont).intervalIntegrable a b)
+      ((continuous_const.mul hg'_cont).intervalIntegrable a b)
+    rw [h_add, intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+  rw [hba] at hint_avg
+  rw [hC_eq] at hint_avg
+  have hdiv := div_le_div_of_nonneg_right hint_avg (by positivity : (0 : ℝ) ≤ 2 * δ)
+  have hlhs : 2 * δ * g t₀ / (2 * δ) = g t₀ := by field_simp [hδ.ne']
+  have hrhs :
+      ((∫ u in a..b, g u) + 2 * δ * ((1 / δ) * (∫ v in a..b, g v) + δ * (∫ v in a..b, ‖f' v‖ ^ 2))) / (2 * δ) =
+        (3 / (2 * δ)) * (∫ u in a..b, g u) + δ * (∫ u in a..b, ‖f' u‖ ^ 2) := by
+    field_simp [hδ.ne']
+    ring
+  rw [hlhs, hrhs] at hdiv
+  exact hdiv
+
+/-- Helper: summing integrals over `2δ`-separated sorted windows inside `[A, B]`. -/
+private lemma list_integral_separated_le {g : ℝ → ℝ} {A B δ : ℝ}
+    (hg_cont : Continuous g) (hg_nn : ∀ t, 0 ≤ g t) (_hδ : 0 < δ) :
+    ∀ (l : List ℝ), l.Pairwise (fun x y => x + 2 * δ ≤ y) →
+      (∀ t ∈ l, A ≤ t - δ ∧ t + δ ≤ B) →
+      A ≤ B →
+      (l.map (fun t => ∫ u in (t - δ)..(t + δ), g u)).sum ≤ ∫ u in A..B, g u := by
+  intro l hpair hmem hAB
+  induction l generalizing A with
+  | nil =>
+    simp only [List.map_nil, List.sum_nil]
+    exact intervalIntegral.integral_nonneg hAB (fun t _ => hg_nn t)
+  | cons x xs ih =>
+    simp only [List.map_cons, List.sum_cons]
+    have hx := hmem x (by simp)
+    have hpair_cons := List.pairwise_cons.mp hpair
+    have hnext_AB : x + δ ≤ B := hx.2
+    have hxs_le := ih hpair_cons.2 (fun t ht => by
+      have hsep := hpair_cons.1 t ht
+      have htm := hmem t (by simp [ht])
+      exact ⟨by linarith, htm.2⟩) hnext_AB
+    have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
+      (hg_cont.intervalIntegrable (μ := MeasureTheory.volume) A (x - δ))
+      (hg_cont.intervalIntegrable (μ := MeasureTheory.volume) (x - δ) (x + δ))
+    have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
+      (hg_cont.intervalIntegrable (μ := MeasureTheory.volume) A (x + δ))
+      (hg_cont.intervalIntegrable (μ := MeasureTheory.volume) (x + δ) B)
+    have hnn_left : 0 ≤ ∫ u in A..(x - δ), g u :=
+      intervalIntegral.integral_nonneg hx.1 (fun t _ => hg_nn t)
+    linarith
+
+/-- **Explicit Discrete Mean-Value Theorem (General `δ > 0`)**:
+    For any `2δ`-separated finite set `S ⊆ [0, T]` (`N ≥ 1`, `T ≥ 0`, `δ > 0`):
+    `∑ t ∈ S, ‖F(σ + it)‖² ≤ (3/(2δ) + δ (log N)²) * (T + 2δ + 4 N (1 + log N)) * ∑ n=1..N ‖aₙ‖² n^(-2σ)`. -/
+theorem sum_dirichletPoly_separated_le (N : ℕ) (a_coeff : ℕ → ℂ) (σ T δ : ℝ)
+    (S : Finset ℝ) (hN : 1 ≤ N) (hT : 0 ≤ T) (hδ : 0 < δ)
+    (hsub : ∀ t ∈ S, 0 ≤ t ∧ t ≤ T)
+    (hsep : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → 2 * δ ≤ |x - y|) :
+    ∑ t ∈ S, ‖dirichletPoly N a_coeff σ t‖ ^ 2 ≤
+      (3 / (2 * δ) + δ * (Real.log (N : ℝ)) ^ 2) *
+        (T + 2 * δ + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+          ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := by
+  let a' : ℕ → ℂ := fun n => -Complex.I * ((Real.log n : ℝ) : ℂ) * a_coeff n
+  let F := dirichletPoly N a_coeff σ
+  let F' := dirichletPoly N a' σ
+  have hF_cont : Continuous F := dirichletPoly_continuous N a_coeff σ
+  have hF'_cont : Continuous F' := dirichletPoly_continuous N a' σ
+  have hpt : ∀ t ∈ S,
+      ‖F t‖ ^ 2 ≤
+        (3 / (2 * δ)) * (∫ u in (t - δ)..(t + δ), ‖F u‖ ^ 2) +
+          δ * (∫ u in (t - δ)..(t + δ), ‖F' u‖ ^ 2) := by
+    intro t _
+    exact sobolev_gallagher_elem hδ (by ring) ⟨by linarith, by linarith⟩
+      (dirichletPoly_hasDerivAt N a_coeff σ) hF'_cont
+  let l := S.sort (· ≤ ·)
+  have hnodup : l.Nodup := Finset.sort_nodup S (· ≤ ·)
+  have hsorted : l.Pairwise (· ≤ ·) := Finset.pairwise_sort S (· ≤ ·)
+  have hlt_sorted : l.Pairwise (· < ·) := by
+    have aux : ∀ {m : List ℝ}, m.Pairwise (· ≤ ·) → m.Nodup → m.Pairwise (· < ·) := by
+      intro m
+      induction m with
+      | nil => intros; exact List.Pairwise.nil
+      | cons a as ih =>
+        intro hle hnd
+        rw [List.pairwise_cons] at hle ⊢
+        rw [List.nodup_cons] at hnd
+        exact ⟨fun y hy => lt_of_le_of_ne (hle.1 y hy) (fun heq => hnd.1 (heq ▸ hy)),
+          ih hle.2 hnd.2⟩
+    exact aux hsorted hnodup
+  have hpair : l.Pairwise (fun x y => x + 2 * δ ≤ y) := by
+    refine List.Pairwise.imp_of_mem ?_ hlt_sorted
+    intro x y hx hy hlt
+    have hxS : x ∈ S := (Finset.mem_sort _).mp hx
+    have hyS : y ∈ S := (Finset.mem_sort _).mp hy
+    have h := hsep x hxS y hyS (ne_of_lt hlt)
+    rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hlt.le)] at h
+    linarith
+  have hl_mem : ∀ t ∈ l, -δ ≤ t - δ ∧ t + δ ≤ T + δ := by
+    intro t ht
+    have htS : t ∈ S := (Finset.mem_sort _).mp ht
+    have h := hsub t htS
+    exact ⟨by linarith, by linarith⟩
+  have hsum_F : ∑ t ∈ S, (∫ u in (t - δ)..(t + δ), ‖F u‖ ^ 2) ≤
+      ∫ u in (-δ)..(T + δ), ‖F u‖ ^ 2 := by
+    have heq : ∑ t ∈ S, (∫ u in (t - δ)..(t + δ), ‖F u‖ ^ 2) =
+        (l.map (fun t => ∫ u in (t - δ)..(t + δ), ‖F u‖ ^ 2)).sum := by
+      have : (l.toFinset) = S := by ext x; simp [l]
+      rw [← this, List.sum_toFinset _ hnodup]
+    rw [heq]
+    exact list_integral_separated_le ((continuous_norm.comp hF_cont).pow 2)
+      (fun t => sq_nonneg _) hδ l hpair hl_mem (by linarith)
+  have hsum_F' : ∑ t ∈ S, (∫ u in (t - δ)..(t + δ), ‖F' u‖ ^ 2) ≤
+      ∫ u in (-δ)..(T + δ), ‖F' u‖ ^ 2 := by
+    have heq : ∑ t ∈ S, (∫ u in (t - δ)..(t + δ), ‖F' u‖ ^ 2) =
+        (l.map (fun t => ∫ u in (t - δ)..(t + δ), ‖F' u‖ ^ 2)).sum := by
+      have : (l.toFinset) = S := by ext x; simp [l]
+      rw [← this, List.sum_toFinset _ hnodup]
+    rw [heq]
+    exact list_integral_separated_le ((continuous_norm.comp hF'_cont).pow 2)
+      (fun t => sq_nonneg _) hδ l hpair hl_mem (by linarith)
+  have hmvt_F := dirichletPoly_mean_value_on_interval N a_coeff σ (-δ) (T + δ) hN (by linarith)
+  have hmvt_F' := dirichletPoly_mean_value_on_interval N a' σ (-δ) (T + δ) hN (by linarith)
+  have hlen : (T + δ) - (-δ) = T + 2 * δ := by ring
+  rw [hlen] at hmvt_F hmvt_F'
+  have henergy_F' :
+      ∑ n ∈ Finset.Icc 1 N, ‖a' n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) ≤
+        (Real.log (N : ℝ)) ^ 2 * ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro n hn
+    simp only [Finset.mem_Icc] at hn
+    have hlog_nn : 0 ≤ Real.log (n : ℝ) := Real.log_nonneg (by exact_mod_cast hn.1)
+    have hlog_le : Real.log (n : ℝ) ≤ Real.log (N : ℝ) :=
+      Real.log_le_log (by exact_mod_cast (show 0 < n by omega)) (by exact_mod_cast hn.2)
+    have hnorm : ‖a' n‖ = Real.log (n : ℝ) * ‖a_coeff n‖ := by
+      simp only [a', norm_mul, norm_neg, Complex.norm_I, one_mul, Complex.norm_real,
+        Real.norm_of_nonneg hlog_nn]
+    rw [hnorm, mul_pow, mul_assoc]
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hlog_nn hlog_le 2)
+      (mul_nonneg (sq_nonneg ‖a_coeff n‖) (Real.rpow_nonneg (Nat.cast_nonneg n) (-2 * σ)))
+  have hM_nn : 0 ≤ T + 2 * δ + 4 * (N : ℝ) * (1 + Real.log (N : ℝ)) := by
+    have hlog_nn : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast hN)
+    positivity
+  calc ∑ t ∈ S, ‖F t‖ ^ 2
+      ≤ ∑ t ∈ S, ((3 / (2 * δ)) * (∫ u in (t - δ)..(t + δ), ‖F u‖ ^ 2) +
+          δ * (∫ u in (t - δ)..(t + δ), ‖F' u‖ ^ 2)) := Finset.sum_le_sum hpt
+    _ = (3 / (2 * δ)) * (∑ t ∈ S, ∫ u in (t - δ)..(t + δ), ‖F u‖ ^ 2) +
+          δ * (∑ t ∈ S, ∫ u in (t - δ)..(t + δ), ‖F' u‖ ^ 2) := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+    _ ≤ (3 / (2 * δ)) * (∫ u in (-δ)..(T + δ), ‖F u‖ ^ 2) +
+          δ * (∫ u in (-δ)..(T + δ), ‖F' u‖ ^ 2) := by
+        apply add_le_add
+        · exact mul_le_mul_of_nonneg_left hsum_F (by positivity)
+        · exact mul_le_mul_of_nonneg_left hsum_F' hδ.le
+    _ ≤ (3 / (2 * δ)) * ((T + 2 * δ + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+          ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ)) +
+          δ * ((T + 2 * δ + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+          ((Real.log (N : ℝ)) ^ 2 * ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ))) := by
+        apply add_le_add
+        · exact mul_le_mul_of_nonneg_left hmvt_F (by positivity)
+        · exact mul_le_mul_of_nonneg_left
+            (le_trans hmvt_F' (mul_le_mul_of_nonneg_left henergy_F' hM_nn)) hδ.le
+    _ = (3 / (2 * δ) + δ * (Real.log (N : ℝ)) ^ 2) *
+          (T + 2 * δ + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+            ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := by ring
+
+/-- **Optimized Discrete Mean-Value Theorem** (`δ = 1 / log N`, `N ≥ 3`):
+    For any `2 / log N`-separated finite set `S ⊆ [0, T]`:
+    `∑ t ∈ S, ‖F(σ + it)‖² ≤ (5 / 2) * log N * (T + 2 + 4 N (1 + log N)) * ∑ n=1..N ‖aₙ‖² n^(-2σ)`. -/
+theorem sum_dirichletPoly_separated_opt (N : ℕ) (a_coeff : ℕ → ℂ) (σ T : ℝ)
+    (S : Finset ℝ) (hN : 3 ≤ N) (hT : 0 ≤ T)
+    (hsub : ∀ t ∈ S, 0 ≤ t ∧ t ≤ T)
+    (hsep : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → 2 / Real.log (N : ℝ) ≤ |x - y|) :
+    ∑ t ∈ S, ‖dirichletPoly N a_coeff σ t‖ ^ 2 ≤
+      (5 / 2) * Real.log (N : ℝ) *
+        (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+          ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := by
+  have hlog_gt1 : 1 < Real.log (N : ℝ) := by
+    have he_lt_3 : Real.exp 1 < (N : ℝ) := by
+      have h1 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
+      have h2 : (3 : ℝ) ≤ N := by exact_mod_cast hN
+      linarith
+    calc (1 : ℝ) = Real.log (Real.exp 1) := (Real.log_exp 1).symm
+      _ < Real.log (N : ℝ) := Real.log_lt_log (Real.exp_pos 1) he_lt_3
+  have hlog_pos : 0 < Real.log (N : ℝ) := by linarith
+  let δ := 1 / Real.log (N : ℝ)
+  have hδ_pos : 0 < δ := by positivity
+  have h2δ : 2 * δ = 2 / Real.log (N : ℝ) := by simp only [δ]; ring
+  have hsep' : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → 2 * δ ≤ |x - y| := by
+    rwa [h2δ]
+  have hmain := sum_dirichletPoly_separated_le N a_coeff σ T δ S (by omega) hT hδ_pos hsub hsep'
+  have hcoef : 3 / (2 * δ) + δ * (Real.log (N : ℝ)) ^ 2 = (5 / 2) * Real.log (N : ℝ) := by
+    simp only [δ]
+    field_simp [hlog_pos.ne']
+    ring
+  have hδ_le1 : 2 * δ ≤ 2 := by
+    rw [h2δ]
+    rw [div_le_iff₀ hlog_pos]
+    linarith
+  have henergy_nn : 0 ≤ ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) :=
+    Finset.sum_nonneg (fun n _ => mul_nonneg (sq_nonneg _) (Real.rpow_nonneg (Nat.cast_nonneg n) _))
+  rw [hcoef] at hmain
+  calc ∑ t ∈ S, ‖dirichletPoly N a_coeff σ t‖ ^ 2
+      ≤ (5 / 2) * Real.log (N : ℝ) *
+          (T + 2 * δ + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+            ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := hmain
+    _ ≤ (5 / 2) * Real.log (N : ℝ) *
+          (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+            ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := by
+        apply mul_le_mul_of_nonneg_right _ henergy_nn
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        linarith
+
+/-! ### Section 4: Explicit Zero-Density Strip Count `N(σ, T)` & Transfer Theorems -/
+
+/-- Critical-strip zero count `N(σ, T)` over a finite zero set `Z ⊆ ℂ`:
+    number of `ρ ∈ Z` satisfying `σ ≤ Re(ρ) ≤ 1` and `0 < Im(ρ) ≤ T`. -/
+def zeroCountStrip (Z : Finset ℂ) (σ T : ℝ) : ℕ :=
+  (Z.filter (fun ρ => σ ≤ ρ.re ∧ ρ.re ≤ 1 ∧ 0 < ρ.im ∧ ρ.im ≤ T)).card
+
+/-- `N(σ, T)` is antitone in `σ`. -/
+lemma zeroCountStrip_anti_sigma (Z : Finset ℂ) {σ₁ σ₂ T : ℝ} (hσ : σ₁ ≤ σ₂) :
+    zeroCountStrip Z σ₂ T ≤ zeroCountStrip Z σ₁ T := by
+  apply Finset.card_le_card
+  intro ρ hρ
+  simp only [Finset.mem_filter] at hρ ⊢
+  exact ⟨hρ.1, le_trans hσ hρ.2.1, hρ.2.2.1, hρ.2.2.2.1, hρ.2.2.2.2⟩
+
+/-- `N(σ, T)` is monotone in `T`. -/
+lemma zeroCountStrip_mono_T (Z : Finset ℂ) {σ T₁ T₂ : ℝ} (hT : T₁ ≤ T₂) :
+    zeroCountStrip Z σ T₁ ≤ zeroCountStrip Z σ T₂ := by
+  apply Finset.card_le_card
+  intro ρ hρ
+  simp only [Finset.mem_filter] at hρ ⊢
+  exact ⟨hρ.1, hρ.2.1, hρ.2.2.1, hρ.2.2.2.1, le_trans hρ.2.2.2.2 hT⟩
+
+/-- Exact mollifier zero-detection identity:
+    whenever `f ρ = 0`, the mollified remainder `R(ρ) = f(ρ) * g(ρ) - 1` has `‖R(ρ)‖ = 1`. -/
+lemma norm_mollifier_remainder_at_zero {f g : ℂ → ℂ} {ρ : ℂ} (hzero : f ρ = 0) :
+    ‖f ρ * g ρ - 1‖ = 1 := by
+  simp [hzero]
+
+/-- **Explicit Zero-Density Layer Bound**:
+    If `S ⊆ [0, T]` is a `2 / log N`-separated layer of ordinates (`N ≥ 3`) on which a
+    Dirichlet-polynomial zero detector satisfies `η ≤ ‖F(σ + it)‖` (`η > 0`), then:
+    `|S| ≤ (5 / (2 η²)) * log N * (T + 2 + 4 N (1 + log N)) * ∑ n=1..N ‖aₙ‖² n^(-2σ)`. -/
+theorem zero_density_layer_bound (N : ℕ) (a_coeff : ℕ → ℂ) (σ T η : ℝ)
+    (S : Finset ℝ) (hN : 3 ≤ N) (hT : 0 ≤ T) (hη : 0 < η)
+    (hsub : ∀ t ∈ S, 0 ≤ t ∧ t ≤ T)
+    (hsep : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → 2 / Real.log (N : ℝ) ≤ |x - y|)
+    (hdet : ∀ t ∈ S, η ≤ ‖dirichletPoly N a_coeff σ t‖) :
+    (S.card : ℝ) ≤
+      (5 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+        (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+          ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := by
+  have hlower : (S.card : ℝ) * η ^ 2 ≤ ∑ t ∈ S, ‖dirichletPoly N a_coeff σ t‖ ^ 2 := by
+    calc (S.card : ℝ) * η ^ 2
+        = ∑ _t ∈ S, η ^ 2 := by simp [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ t ∈ S, ‖dirichletPoly N a_coeff σ t‖ ^ 2 :=
+          Finset.sum_le_sum (fun t ht => pow_le_pow_left₀ hη.le (hdet t ht) 2)
+  have hupper := sum_dirichletPoly_separated_opt N a_coeff σ T S hN hT hsub hsep
+  have hcomb := le_trans hlower hupper
+  have hη2_pos : 0 < η ^ 2 := sq_pos_of_pos hη
+  have hdiv := div_le_div_of_nonneg_right hcomb hη2_pos.le
+  calc (S.card : ℝ)
+      = (S.card : ℝ) * η ^ 2 / η ^ 2 := by field_simp [hη2_pos.ne']
+    _ ≤ ((5 / 2) * Real.log (N : ℝ) *
+          (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+            ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ)) / η ^ 2 := hdiv
+    _ = (5 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+          (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+            ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := by ring
+
+/-- **Explicit Mollified Tail-Saving Zero-Density Bound (`σ > 1/2`, `1 ≤ X ≤ N`)**:
+    For a mollified remainder `R_X(s) = ∑_{n=X+1}^N aₙ n^(-s)` with `aₙ = 0` for `n ≤ X`
+    and `‖aₙ‖ ≤ M` for `n ∈ (X, N]`, every `2 / log N`-separated detected layer satisfies:
+    `|S| ≤ (5 M² / (2 η²)) * log N * (T + 2 + 4 N (1 + log N)) * (X^(1 - 2σ) / (2σ - 1))`. -/
+theorem zero_density_mollified_tail_bound {X N : ℕ} (a_coeff : ℕ → ℂ) {σ T η M : ℝ}
+    (S : Finset ℝ) (hX : 1 ≤ X) (hXN : X ≤ N) (hN : 3 ≤ N) (hσ : (1 : ℝ) / 2 < σ)
+    (hT : 0 ≤ T) (hη : 0 < η) (_hM : 0 ≤ M)
+    (hvanish : ∀ n, n ≤ X → a_coeff n = 0)
+    (hcoeff : ∀ n ∈ Finset.Icc (X + 1) N, ‖a_coeff n‖ ≤ M)
+    (hsub : ∀ t ∈ S, 0 ≤ t ∧ t ≤ T)
+    (hsep : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → 2 / Real.log (N : ℝ) ≤ |x - y|)
+    (hdet : ∀ t ∈ S, η ≤ ‖dirichletPoly N a_coeff σ t‖) :
+    (S.card : ℝ) ≤
+      (5 * M ^ 2 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+        (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+          ((X : ℝ) ^ (1 - 2 * σ) / (2 * σ - 1)) := by
+  have henergy :
+      ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) ≤
+        M ^ 2 * ((X : ℝ) ^ (1 - 2 * σ) / (2 * σ - 1)) := by
+    have hsplit : Finset.Icc 1 N = Finset.Icc 1 X ∪ Finset.Icc (X + 1) N := by
+      ext n; simp only [Finset.mem_Icc, Finset.mem_union]; omega
+    have hdisj : Disjoint (Finset.Icc 1 X) (Finset.Icc (X + 1) N) := by
+      rw [Finset.disjoint_left]
+      intro n h1 h2
+      simp only [Finset.mem_Icc] at h1 h2
+      omega
+    rw [hsplit, Finset.sum_union hdisj]
+    have hzero : ∑ n ∈ Finset.Icc 1 X, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) = 0 := by
+      apply Finset.sum_eq_zero
+      intro n hn
+      simp only [Finset.mem_Icc] at hn
+      simp [hvanish n hn.2]
+    rw [hzero, zero_add]
+    calc ∑ n ∈ Finset.Icc (X + 1) N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ)
+        ≤ ∑ n ∈ Finset.Icc (X + 1) N, M ^ 2 * (n : ℝ) ^ (-2 * σ) := by
+          apply Finset.sum_le_sum
+          intro n hn
+          apply mul_le_mul_of_nonneg_right
+            (pow_le_pow_left₀ (norm_nonneg _) (hcoeff n hn) 2)
+            (Real.rpow_nonneg (Nat.cast_nonneg n) _)
+      _ = M ^ 2 * ∑ n ∈ Finset.Icc (X + 1) N, (n : ℝ) ^ (-2 * σ) := (Finset.mul_sum _ _ _).symm
+      _ ≤ M ^ 2 * ((X : ℝ) ^ (1 - 2 * σ) / (2 * σ - 1)) :=
+          mul_le_mul_of_nonneg_left (sum_rpow_neg_two_sigma_tail_le hX hXN hσ) (sq_nonneg M)
+  have hlog_nn : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ N by omega))
+  have hlayer := zero_density_layer_bound N a_coeff σ T η S hN hT hη hsub hsep hdet
+  calc (S.card : ℝ)
+      ≤ (5 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+          (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+            ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := hlayer
+    _ ≤ (5 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+          (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+            (M ^ 2 * ((X : ℝ) ^ (1 - 2 * σ) / (2 * σ - 1))) :=
+        mul_le_mul_of_nonneg_left henergy (by positivity)
+    _ = (5 * M ^ 2 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+          (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+            ((X : ℝ) ^ (1 - 2 * σ) / (2 * σ - 1)) := by ring
+
+/-- **Master Theorem (`v0.173.0`): Explicit Zero-Density Estimate Transfer Engine `N(σ, T)`**.
+    Bundles:
+    1. Strip monotonicity of `zeroCountStrip Z σ T` in `σ` and `T`.
+    2. Exact mollifier detection `‖f(ρ) g(ρ) - 1‖ = 1` at every zero of `f`.
+    3. Uniform `σ ≥ 1/2` discrete mean-value bound (with `1 + log N` energy ceiling).
+    4. Explicit `σ > 1/2` mollified tail-saving bound `X^(1 - 2σ) / (2σ - 1)` for `1 ≤ X ≤ N`. -/
+theorem zero_density_master_v0173 :
+    (∀ (Z : Finset ℂ) {σ₁ σ₂ T : ℝ}, σ₁ ≤ σ₂ →
+      zeroCountStrip Z σ₂ T ≤ zeroCountStrip Z σ₁ T) ∧
+    (∀ (Z : Finset ℂ) {σ T₁ T₂ : ℝ}, T₁ ≤ T₂ →
+      zeroCountStrip Z σ T₁ ≤ zeroCountStrip Z σ T₂) ∧
+    (∀ {f g : ℂ → ℂ} {ρ : ℂ}, f ρ = 0 → ‖f ρ * g ρ - 1‖ = 1) ∧
+    (∀ {N : ℕ} (a_coeff : ℕ → ℂ) {σ T η M : ℝ} (S : Finset ℝ),
+      3 ≤ N → (1 : ℝ) / 2 ≤ σ → 0 ≤ T → 0 < η → 0 ≤ M →
+      (∀ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ≤ M) →
+      (∀ t ∈ S, 0 ≤ t ∧ t ≤ T) →
+      (∀ x ∈ S, ∀ y ∈ S, x ≠ y → 2 / Real.log (N : ℝ) ≤ |x - y|) →
+      (∀ t ∈ S, η ≤ ‖dirichletPoly N a_coeff σ t‖) →
+      (S.card : ℝ) ≤
+        (5 * M ^ 2 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+          (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+            (1 + Real.log (N : ℝ))) ∧
+    (∀ {X N : ℕ} (a_coeff : ℕ → ℂ) {σ T η M : ℝ} (S : Finset ℝ),
+      1 ≤ X → X ≤ N → 3 ≤ N → (1 : ℝ) / 2 < σ → 0 ≤ T → 0 < η → 0 ≤ M →
+      (∀ n, n ≤ X → a_coeff n = 0) →
+      (∀ n ∈ Finset.Icc (X + 1) N, ‖a_coeff n‖ ≤ M) →
+      (∀ t ∈ S, 0 ≤ t ∧ t ≤ T) →
+      (∀ x ∈ S, ∀ y ∈ S, x ≠ y → 2 / Real.log (N : ℝ) ≤ |x - y|) →
+      (∀ t ∈ S, η ≤ ‖dirichletPoly N a_coeff σ t‖) →
+      (S.card : ℝ) ≤
+        (5 * M ^ 2 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+          (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+            ((X : ℝ) ^ (1 - 2 * σ) / (2 * σ - 1))) := by
+  refine ⟨fun Z _ _ _ h => zeroCountStrip_anti_sigma Z h,
+    fun Z _ _ _ h => zeroCountStrip_mono_T Z h,
+    fun h => norm_mollifier_remainder_at_zero h, ?_, ?_⟩
+  · intro N a_coeff σ T η M S hN hσ hT hη hM hcoeff hsub hsep hdet
+    have henergy :
+        ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) ≤
+          M ^ 2 * (1 + Real.log (N : ℝ)) := by
+      calc ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ)
+          ≤ ∑ n ∈ Finset.Icc 1 N, M ^ 2 * (n : ℝ) ^ (-2 * σ) :=
+            Finset.sum_le_sum (fun n hn =>
+              mul_le_mul_of_nonneg_right
+                (pow_le_pow_left₀ (norm_nonneg _) (hcoeff n hn) 2)
+                (Real.rpow_nonneg (Nat.cast_nonneg n) _))
+        _ = M ^ 2 * ∑ n ∈ Finset.Icc 1 N, (n : ℝ) ^ (-2 * σ) := (Finset.mul_sum _ _ _).symm
+        _ ≤ M ^ 2 * (1 + Real.log (N : ℝ)) :=
+            mul_le_mul_of_nonneg_left (sum_rpow_neg_two_sigma_le_log (by omega) hσ) (sq_nonneg M)
+    have hlog_nn : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast (show 1 ≤ N by omega))
+    have hlayer := zero_density_layer_bound N a_coeff σ T η S hN hT hη hsub hsep hdet
+    calc (S.card : ℝ)
+        ≤ (5 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+            (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+              ∑ n ∈ Finset.Icc 1 N, ‖a_coeff n‖ ^ 2 * (n : ℝ) ^ (-2 * σ) := hlayer
+      _ ≤ (5 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+            (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+              (M ^ 2 * (1 + Real.log (N : ℝ))) :=
+          mul_le_mul_of_nonneg_left henergy (by positivity)
+      _ = (5 * M ^ 2 / (2 * η ^ 2)) * Real.log (N : ℝ) *
+            (T + 2 + 4 * (N : ℝ) * (1 + Real.log (N : ℝ))) *
+              (1 + Real.log (N : ℝ)) := by ring
+  · intro X N a_coeff σ T η M S hX hXN hN hσ hT hη hM hvanish hcoeff hsub hsep hdet
+    exact zero_density_mollified_tail_bound a_coeff S hX hXN hN hσ hT hη hM
+      hvanish hcoeff hsub hsep hdet
+
+end ZeroDensityEstimate
+end CompleteRiemannVerification
+
+end
