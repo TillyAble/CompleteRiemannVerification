@@ -1,7 +1,7 @@
 name = "CompleteRiemannVerification"
-version = "0.164.0"
+version = "0.171.0"
 defaultTargets = [
-  "PureAnalyticCore_v0164_lean4web",
+  "PureAnalyticCore_v0171_lean4web",
   "HeadlineMasterBridge",
 ]
 
@@ -9,6 +9,12 @@ defaultTargets = [
 name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.38.0-rc2"
+
+[[lean_lib]]
+name = "PureAnalyticCore_v0171_lean4web"
+
+[[lean_lib]]
+name = "PureAnalyticCore_v0170_lean4web"
 
 [[lean_lib]]
 name = "PureAnalyticCore_v0164_lean4web"
@@ -24,6 +30,9 @@ name = "RiemannVonMangoldtStep68G"
 
 [[lean_lib]]
 name = "RiemannVonMangoldtStep68H"
+
+[[lean_lib]]
+name = "ZeroFreeRegionStep68I"
 
 [[lean_lib]]
 name = "ZeroPredictionEquations"
